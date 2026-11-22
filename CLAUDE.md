@@ -14,7 +14,7 @@ No pytest suite, no linter config, no build step.
 - API discovery helper: `python test/discover_api.py`.
 - Release wizard: `python tools/release.py` (inspects latest tag, bumps version, tags). See `tools/README.md`.
 - CI (`.github/workflows/validate.yml`): HACS validation + hassfest. `release.yml` checks the manifest on release. Fix `manifest.json` / `hacs.json` carefully: both validators run on every push.
-- Protocol reference: `test/Marstek_Device_Open_API_EN_.Rev1.0.pdf` (convert with `markitdown`). Architecture notes: `docs/DESIGN.md`.
+- Protocol reference: `docs/Marstek_Device_Open_API_EN_.Rev1.0.pdf` (convert with `markitdown`). Architecture notes: `docs/DESIGN.md`.
 
 ## Architecture
 

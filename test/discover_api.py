@@ -326,7 +326,7 @@ def get_broadcast_addresses() -> list[str]:
     return broadcast_addrs
 
 
-def discover_device() -> str | None:
+def discover_device(port: int = DEFAULT_PORT) -> str | None:
     """Discover Marstek device on network."""
     log("🔍 Discovering Marstek devices...")
 
@@ -341,9 +341,9 @@ def discover_device() -> str | None:
 
     try:
         # Bind to Marstek discovery port so the device can respond to the expected port
-        sock.bind(("", DEFAULT_PORT))
+        sock.bind(("", port))
     except OSError as err:
-        log(f"⚠️  Could not bind to UDP port {DEFAULT_PORT}: {err}")
+        log(f"⚠️  Could not bind to UDP port {port}: {err}")
         log("   Discovery responses might not be received.")
 
     sock.settimeout(2.0)  # 2-second timeout for receiving
@@ -363,7 +363,7 @@ def discover_device() -> str | None:
             # Send broadcast every 2 seconds to all broadcast addresses
             if current_time - last_broadcast >= 2.0:
                 for broadcast_addr in broadcast_addrs:
-                    sock.sendto(discovery_message, (broadcast_addr, DEFAULT_PORT))
+                    sock.sendto(discovery_message, (broadcast_addr, port))
                 last_broadcast = current_time
 
             # Try to receive responses
@@ -530,6 +530,13 @@ def main():
         help="Target device IP (default: auto-discover)",
     )
     parser.add_argument(
+        "-p",
+        "--port",
+        type=int,
+        default=DEFAULT_PORT,
+        help=f"Device UDP port (default: {DEFAULT_PORT})",
+    )
+    parser.add_argument(
         "-v",
         "--verbose",
         action="store_true",
@@ -550,7 +557,7 @@ def main():
     # Get target IP
     target_ip = args.ip
     if not target_ip:
-        target_ip = discover_device()
+        target_ip = discover_device(args.port)
         if not target_ip:
             log("❌ No devices found! Please specify IP address.")
             if LOG_AVAILABLE:
@@ -568,7 +575,7 @@ def main():
 
     # Create client
     client: MarstekApiDiscovery | None = MarstekApiDiscovery(
-        target_ip, verbose=args.verbose, delay=args.delay
+        target_ip, port=args.port, verbose=args.verbose, delay=args.delay
     )
 
     try:

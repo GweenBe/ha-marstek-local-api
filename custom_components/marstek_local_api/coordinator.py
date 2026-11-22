@@ -14,7 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import MarstekAPIError, MarstekUDPClient
-from .compatibility import CompatibilityMatrix
+from .compatibility import HW_VERSION_3, CompatibilityMatrix
 from .const import (
     COMMAND_MAX_ATTEMPTS,
     COMMAND_TIMEOUT,
@@ -563,6 +563,18 @@ class MarstekDataUpdateCoordinator(DataUpdateCoordinator):
                             had_success = True
                     except Exception as err:
                         _LOGGER.debug("Failed to get PV status: %s", err)
+
+                # Marstek.GetData only exists on HW3 firmware
+                if self.compatibility.hardware_version == HW_VERSION_3:
+                    try:
+                        await asyncio.sleep(_command_delay())  # Delay between API calls
+                        get_data = await self.api.get_data(**_command_kwargs())
+                        if get_data:
+                            data["get_data"] = get_data
+                            self.category_last_updated["get_data"] = time.time()
+                            had_success = True
+                    except Exception as err:
+                        _LOGGER.debug("Failed to get Marstek.GetData: %s", err)
 
                 try:
                     await asyncio.sleep(_command_delay())  # Delay between API calls

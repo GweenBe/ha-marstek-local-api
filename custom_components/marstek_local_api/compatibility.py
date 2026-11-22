@@ -101,15 +101,17 @@ class CompatibilityMatrix:
         "bat_temp": {
             (HW_VERSION_2, 0): 1.0,  # FW 0-153: raw value in °C
             (HW_VERSION_2, 154): 0.1,  # FW 154+: raw value in deci-°C (÷0.1 = ×10)
-            (HW_VERSION_3, 0): 1.0,  # FW 0+: raw value in °C
-            (HW_VERSION_3, 139): 10.0,  # FW 0+: raw value in deca-°C (÷10)
+            (HW_VERSION_3, 0): 1.0,  # FW 0-138: raw value in °C
+            (HW_VERSION_3, 139): 10.0,  # FW 139-147: raw value in deci-°C (÷10)
+            (HW_VERSION_3, 148): 1.0,  # FW 148+: raw value in °C (verified on device)
         },
         # Battery capacity (Wh)
         "bat_capacity": {
             (HW_VERSION_2, 0): 100.0,  # FW 0-153: raw value in centi-Wh (÷100)
             (HW_VERSION_2, 154): 1.0,  # FW 154+: raw value in Wh
-            (HW_VERSION_3, 0): 1.0,  # FW 0+: raw value in Wh
-            (HW_VERSION_3, 139): 0.1,  # FW 0+: raw value in deci-Wh (÷0.1)
+            (HW_VERSION_3, 0): 1.0,  # FW 0-138: raw value in Wh
+            (HW_VERSION_3, 139): 0.1,  # FW 139-147: raw value in Wh/10 (÷0.1 = ×10)
+            (HW_VERSION_3, 148): 1.0,  # FW 148+: raw value in Wh (verified on device)
         },
         # Battery power (W)
         "bat_power": {

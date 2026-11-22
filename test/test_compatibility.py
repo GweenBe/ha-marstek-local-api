@@ -82,9 +82,14 @@ SCALING_CASES = [
     # HW3: bat_temp / bat_capacity change at FW 139
     ("VenusE 3.0", 138, "bat_temp", 25, 25.0),  # /1
     ("VenusE 3.0", 139, "bat_temp", 250, 25.0),  # /10
-    ("VenusE 3.0", 200, "bat_temp", 250, 25.0),  # /10 (no upper bound today)
+    ("VenusE 3.0", 147, "bat_temp", 250, 25.0),  # /10
     ("VenusE 3.0", 138, "bat_capacity", 5120, 5120.0),  # /1
     ("VenusE 3.0", 139, "bat_capacity", 512, 5120.0),  # /0.1
+    ("VenusE 3.0", 147, "bat_capacity", 512, 5120.0),  # /0.1
+    # HW3 FW 148+: real units. Raw values read from a VenusE 3.0 FW 148.
+    ("VenusE 3.0", 148, "bat_temp", 19.0, 19.0),  # /1
+    ("VenusE 3.0", 148, "bat_capacity", 430.0, 430.0),  # /1
+    ("VenusE 3.0", 200, "bat_temp", 19.0, 19.0),  # /1
     # HW3: other fields stay raw
     ("VenusE 3.0", 139, "bat_power", 1000, 1000.0),
     ("VenusE 3.0", 139, "total_grid_input_energy", 1000, 1000.0),

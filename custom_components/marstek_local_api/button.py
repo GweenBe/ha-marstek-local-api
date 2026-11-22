@@ -1,4 +1,5 @@
 """Button platform for Marstek Local API."""
+
 from __future__ import annotations
 
 import asyncio
@@ -64,35 +65,43 @@ async def async_setup_entry(
         # Multi-device mode - create button entities for each device
         for mac in coordinator.get_device_macs():
             device_coordinator = coordinator.device_coordinators[mac]
-            device_data = next(d for d in coordinator.devices if (d.get("ble_mac") or d.get("wifi_mac")) == mac)
+            device_data = next(
+                d
+                for d in coordinator.devices
+                if (d.get("ble_mac") or d.get("wifi_mac")) == mac
+            )
 
-            entities.extend([
-                MarstekMultiDeviceAutoModeButton(
-                    coordinator=coordinator,
-                    device_coordinator=device_coordinator,
-                    device_mac=mac,
-                    device_data=device_data,
-                ),
-                MarstekMultiDeviceAIModeButton(
-                    coordinator=coordinator,
-                    device_coordinator=device_coordinator,
-                    device_mac=mac,
-                    device_data=device_data,
-                ),
-                MarstekMultiDeviceManualModeButton(
-                    coordinator=coordinator,
-                    device_coordinator=device_coordinator,
-                    device_mac=mac,
-                    device_data=device_data,
-                ),
-            ])
+            entities.extend(
+                [
+                    MarstekMultiDeviceAutoModeButton(
+                        coordinator=coordinator,
+                        device_coordinator=device_coordinator,
+                        device_mac=mac,
+                        device_data=device_data,
+                    ),
+                    MarstekMultiDeviceAIModeButton(
+                        coordinator=coordinator,
+                        device_coordinator=device_coordinator,
+                        device_mac=mac,
+                        device_data=device_data,
+                    ),
+                    MarstekMultiDeviceManualModeButton(
+                        coordinator=coordinator,
+                        device_coordinator=device_coordinator,
+                        device_mac=mac,
+                        device_data=device_data,
+                    ),
+                ]
+            )
     else:
         # Single device mode
-        entities.extend([
-            MarstekAutoModeButton(coordinator, entry),
-            MarstekAIModeButton(coordinator, entry),
-            MarstekManualModeButton(coordinator, entry),
-        ])
+        entities.extend(
+            [
+                MarstekAutoModeButton(coordinator, entry),
+                MarstekAIModeButton(coordinator, entry),
+                MarstekManualModeButton(coordinator, entry),
+            ]
+        )
 
     async_add_entities(entities)
 
@@ -142,7 +151,9 @@ class MarstekModeButton(CoordinatorEntity, ButtonEntity):
                 try:
                     if await self.coordinator.api.set_es_mode(config):
                         self._update_cached_mode(config)
-                        _LOGGER.info("Successfully set operating mode to %s", self._mode)
+                        _LOGGER.info(
+                            "Successfully set operating mode to %s", self._mode
+                        )
                         success = True
                         break
 
@@ -252,7 +263,9 @@ class MarstekManualModeButton(MarstekModeButton):
         entry: ConfigEntry,
     ) -> None:
         """Initialize the Manual mode button."""
-        super().__init__(coordinator, entry, MODE_MANUAL, "Manual mode", "mdi:calendar-clock")
+        super().__init__(
+            coordinator, entry, MODE_MANUAL, "Manual mode", "mdi:calendar-clock"
+        )
 
 
 class MarstekMultiDeviceModeButton(CoordinatorEntity, ButtonEntity):
@@ -412,7 +425,7 @@ class MarstekMultiDeviceModeButton(CoordinatorEntity, ButtonEntity):
         updated_device = self._update_device_cache(state)
 
         current_system = self.coordinator.data or {}
-        devices = dict((current_system.get("devices") or {}))
+        devices = dict(current_system.get("devices") or {})
         devices[self.device_mac] = updated_device
 
         updated_system = dict(current_system)
@@ -432,7 +445,13 @@ class MarstekMultiDeviceAutoModeButton(MarstekMultiDeviceModeButton):
     ) -> None:
         """Initialize the Auto mode button."""
         super().__init__(
-            coordinator, device_coordinator, device_mac, device_data, MODE_AUTO, "Auto mode", "mdi:auto-mode"
+            coordinator,
+            device_coordinator,
+            device_mac,
+            device_data,
+            MODE_AUTO,
+            "Auto mode",
+            "mdi:auto-mode",
         )
 
 
@@ -448,7 +467,13 @@ class MarstekMultiDeviceAIModeButton(MarstekMultiDeviceModeButton):
     ) -> None:
         """Initialize the AI mode button."""
         super().__init__(
-            coordinator, device_coordinator, device_mac, device_data, MODE_AI, "AI mode", "mdi:brain"
+            coordinator,
+            device_coordinator,
+            device_mac,
+            device_data,
+            MODE_AI,
+            "AI mode",
+            "mdi:brain",
         )
 
 
@@ -464,5 +489,11 @@ class MarstekMultiDeviceManualModeButton(MarstekMultiDeviceModeButton):
     ) -> None:
         """Initialize the Manual mode button."""
         super().__init__(
-            coordinator, device_coordinator, device_mac, device_data, MODE_MANUAL, "Manual mode", "mdi:calendar-clock"
+            coordinator,
+            device_coordinator,
+            device_mac,
+            device_data,
+            MODE_MANUAL,
+            "Manual mode",
+            "mdi:calendar-clock",
         )

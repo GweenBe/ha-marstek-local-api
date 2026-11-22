@@ -30,6 +30,7 @@ HARDWARE VERSIONS:
 
 All defaults are explicit in the matrix for maintainability.
 """
+
 from __future__ import annotations
 
 import logging
@@ -55,7 +56,7 @@ def parse_hardware_version(device_model: str) -> str:
         return HW_VERSION_2
 
     # Check for explicit version in model name
-    match = re.search(r'(\d+\.\d+)', device_model)
+    match = re.search(r"(\d+\.\d+)", device_model)
     if match:
         return match.group(1)
 
@@ -75,7 +76,7 @@ def get_base_model(device_model: str) -> str:
         return ""
 
     # Remove version suffix
-    return re.sub(r'\s+\d+\.\d+.*$', '', device_model)
+    return re.sub(r"\s+\d+\.\d+.*$", "", device_model)
 
 
 class CompatibilityMatrix:
@@ -98,58 +99,51 @@ class CompatibilityMatrix:
     SCALING_MATRIX: dict[str, dict[tuple[str, int], float]] = {
         # Battery temperature (°C)
         "bat_temp": {
-            (HW_VERSION_2, 0): 1.0,      # FW 0-153: raw value in °C
-            (HW_VERSION_2, 154): 0.1,    # FW 154+: raw value in deci-°C (÷0.1 = ×10)
-            (HW_VERSION_3, 0): 1.0,      # FW 0+: raw value in °C
-            (HW_VERSION_3, 139): 10.0,   # FW 0+: raw value in deca-°C (÷10)
+            (HW_VERSION_2, 0): 1.0,  # FW 0-153: raw value in °C
+            (HW_VERSION_2, 154): 0.1,  # FW 154+: raw value in deci-°C (÷0.1 = ×10)
+            (HW_VERSION_3, 0): 1.0,  # FW 0+: raw value in °C
+            (HW_VERSION_3, 139): 10.0,  # FW 0+: raw value in deca-°C (÷10)
         },
-
         # Battery capacity (Wh)
         "bat_capacity": {
-            (HW_VERSION_2, 0): 100.0,    # FW 0-153: raw value in centi-Wh (÷100)
-            (HW_VERSION_2, 154): 1.0,    # FW 154+: raw value in Wh
-            (HW_VERSION_3, 0): 1.0,      # FW 0+: raw value in Wh
-            (HW_VERSION_3, 139): 0.1,      # FW 0+: raw value in deci-Wh (÷0.1)
+            (HW_VERSION_2, 0): 100.0,  # FW 0-153: raw value in centi-Wh (÷100)
+            (HW_VERSION_2, 154): 1.0,  # FW 154+: raw value in Wh
+            (HW_VERSION_3, 0): 1.0,  # FW 0+: raw value in Wh
+            (HW_VERSION_3, 139): 0.1,  # FW 0+: raw value in deci-Wh (÷0.1)
         },
-
         # Battery power (W)
         "bat_power": {
-            (HW_VERSION_2, 0): 10.0,     # FW 0-153: raw value in deca-W (÷10)
-            (HW_VERSION_2, 154): 1.0,    # FW 154+: raw value in W
-            (HW_VERSION_3, 0): 1.0,      # FW 0+: raw value in W
+            (HW_VERSION_2, 0): 10.0,  # FW 0-153: raw value in deca-W (÷10)
+            (HW_VERSION_2, 154): 1.0,  # FW 154+: raw value in W
+            (HW_VERSION_3, 0): 1.0,  # FW 0+: raw value in W
         },
-
         # Grid import energy (Wh)
         "total_grid_input_energy": {
-            (HW_VERSION_2, 0): 0.1,      # FW 0-153: raw × 10 = Wh (÷0.1)
-            (HW_VERSION_2, 154): 0.01,   # FW 154+: raw × 100 = Wh (÷0.01)
-            (HW_VERSION_3, 0): 1.0,      # FW 0+: raw value in Wh
+            (HW_VERSION_2, 0): 0.1,  # FW 0-153: raw × 10 = Wh (÷0.1)
+            (HW_VERSION_2, 154): 0.01,  # FW 154+: raw × 100 = Wh (÷0.01)
+            (HW_VERSION_3, 0): 1.0,  # FW 0+: raw value in Wh
         },
-
         # Grid export energy (Wh)
         "total_grid_output_energy": {
-            (HW_VERSION_2, 0): 0.1,      # FW 0-153: raw × 10 = Wh (÷0.1)
-            (HW_VERSION_2, 154): 0.01,   # FW 154+: raw × 100 = Wh (÷0.01)
-            (HW_VERSION_3, 0): 1.0,      # FW 0+: raw value in Wh
+            (HW_VERSION_2, 0): 0.1,  # FW 0-153: raw × 10 = Wh (÷0.1)
+            (HW_VERSION_2, 154): 0.01,  # FW 154+: raw × 100 = Wh (÷0.01)
+            (HW_VERSION_3, 0): 1.0,  # FW 0+: raw value in Wh
         },
-
         # Load energy (Wh)
         "total_load_energy": {
-            (HW_VERSION_2, 0): 0.1,      # FW 0-153: raw × 10 = Wh (÷0.1)
-            (HW_VERSION_2, 154): 0.01,   # FW 154+: raw × 100 = Wh (÷0.01)
-            (HW_VERSION_3, 0): 1.0,      # FW 0+: raw value in Wh
+            (HW_VERSION_2, 0): 0.1,  # FW 0-153: raw × 10 = Wh (÷0.1)
+            (HW_VERSION_2, 154): 0.01,  # FW 154+: raw × 100 = Wh (÷0.01)
+            (HW_VERSION_3, 0): 1.0,  # FW 0+: raw value in Wh
         },
-
         # Battery voltage (V) - ALWAYS scaled by 100
         "bat_voltage": {
-            (HW_VERSION_2, 0): 100.0,    # All FW: raw in centi-V (÷100)
-            (HW_VERSION_3, 0): 100.0,    # All FW: raw in centi-V (÷100)
+            (HW_VERSION_2, 0): 100.0,  # All FW: raw in centi-V (÷100)
+            (HW_VERSION_3, 0): 100.0,  # All FW: raw in centi-V (÷100)
         },
-
         # Battery current (A) - ALWAYS scaled by 100
         "bat_current": {
-            (HW_VERSION_2, 0): 100.0,    # All FW: raw in centi-A (÷100)
-            (HW_VERSION_3, 0): 100.0,    # All FW: raw in centi-A (÷100)
+            (HW_VERSION_2, 0): 100.0,  # All FW: raw in centi-A (÷100)
+            (HW_VERSION_3, 0): 100.0,  # All FW: raw in centi-A (÷100)
         },
     }
 
@@ -167,7 +161,10 @@ class CompatibilityMatrix:
 
         _LOGGER.debug(
             "Initialized compatibility matrix: model=%s, base=%s, hw=%s, fw=%d",
-            device_model, self.base_model, self.hardware_version, firmware_version
+            device_model,
+            self.base_model,
+            self.hardware_version,
+            firmware_version,
         )
 
     def scale_value(self, value: float | None, field: str) -> float | None:
@@ -206,7 +203,8 @@ class CompatibilityMatrix:
         if not matching_entries:
             _LOGGER.debug(
                 "No scaling entries for %s with hw=%s, using raw value",
-                field, self.hardware_version
+                field,
+                self.hardware_version,
             )
             return value
 

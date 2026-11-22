@@ -15,18 +15,19 @@ Usage examples:
   # Create final release 1.2.0 with explicit notes and push/tag/release
   python tools/release.py final 1.2.0 --notes-file notes.md --push
 """
+
 from __future__ import annotations
 
 import argparse
 import json
 import os
-from dataclasses import dataclass
-from pathlib import Path
 import re
 import subprocess
 import sys
 import textwrap
-from typing import Iterable, Sequence
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from pathlib import Path
 from urllib import error, request
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -57,7 +58,9 @@ def run_git(
 
     if check and result.returncode != 0:
         stderr = getattr(result, "stderr", "") or ""
-        message = stderr.strip() or f"'git {' '.join(args)}' failed with {result.returncode}"
+        message = (
+            stderr.strip() or f"'git {' '.join(args)}' failed with {result.returncode}"
+        )
         raise ReleaseError(message)
 
     if capture_output:
@@ -124,7 +127,9 @@ def update_manifest_versions(
 def validate_base_version(version: str) -> str:
     """Ensure version is in MAJOR.MINOR.PATCH format."""
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
-        raise ReleaseError(f"Invalid base version '{version}'. Expected MAJOR.MINOR.PATCH.")
+        raise ReleaseError(
+            f"Invalid base version '{version}'. Expected MAJOR.MINOR.PATCH."
+        )
     return version
 
 
@@ -136,7 +141,11 @@ def compute_rc_version(
     """Determine release candidate version string."""
     tags_output = run_git(["tag"], capture_output=True)
     pattern = re.compile(rf"^v{re.escape(base_version)}\.rc(\d+)$")
-    existing_rcs = [int(match.group(1)) for tag in tags_output.splitlines() if (match := pattern.match(tag))]
+    existing_rcs = [
+        int(match.group(1))
+        for tag in tags_output.splitlines()
+        if (match := pattern.match(tag))
+    ]
 
     if rc_number is None:
         rc_number = max(existing_rcs, default=0) + 1
@@ -191,8 +200,7 @@ def parse_repo_remote(remote: str) -> tuple[str, str]:
     else:
         raise ReleaseError(f"Unsupported GitHub remote URL: {url}")
 
-    if path.endswith(".git"):
-        path = path[:-4]
+    path = path.removesuffix(".git")
 
     if path.count("/") != 1:
         raise ReleaseError(f"Unable to parse owner/repo from {url}")
@@ -201,7 +209,9 @@ def parse_repo_remote(remote: str) -> tuple[str, str]:
     return owner, repo
 
 
-def http_post_json(url: str, payload: dict[str, object], headers: dict[str, str]) -> dict[str, object]:
+def http_post_json(
+    url: str, payload: dict[str, object], headers: dict[str, str]
+) -> dict[str, object]:
     """Send a JSON POST request and return the parsed response."""
     data = json.dumps(payload).encode("utf-8")
     req = request.Request(
@@ -253,7 +263,9 @@ def create_github_release(
 
     url = f"https://api.github.com/repos/{owner}/{repo}/releases"
     print(f"+ POST {url}")
-    response = http_post_json(url, payload, headers={"Authorization": f"Bearer {token}"})
+    response = http_post_json(
+        url, payload, headers={"Authorization": f"Bearer {token}"}
+    )
     html_url = response.get("html_url")
     if html_url:
         print(f"Created GitHub release: {html_url}")
@@ -359,7 +371,9 @@ def read_notes(args: argparse.Namespace, previous_tag: str | None) -> str:
     return generate_release_notes(previous_tag)
 
 
-def push_changes(remote: str, tag_name: str, *, push_tag: bool, push_branch: bool) -> None:
+def push_changes(
+    remote: str, tag_name: str, *, push_tag: bool, push_branch: bool
+) -> None:
     """Push release commit and/or tag to the remote."""
     if push_branch:
         current_branch = run_git(
@@ -431,7 +445,9 @@ def build_interactive_config() -> ReleaseConfig:
     check_git_status_interactive()
 
     manifest_paths = load_manifest_paths(None)
-    manifest_list = ", ".join(str(path.relative_to(REPO_ROOT)) for path in manifest_paths)
+    manifest_list = ", ".join(
+        str(path.relative_to(REPO_ROOT)) for path in manifest_paths
+    )
     current_manifest_version = detect_current_manifest_version()
 
     previous_tag = get_latest_tag()
@@ -473,7 +489,9 @@ def build_interactive_config() -> ReleaseConfig:
     if tag_is_rc:
         promoted_version = strip_rc_suffix(tag_version)
         assert promoted_version is not None
-        continue_rc, continue_rc_number = compute_rc_version(base_version, rc_number=None)
+        continue_rc, continue_rc_number = compute_rc_version(
+            base_version, rc_number=None
+        )
     else:
         promoted_version = None
         continue_rc = minor_rc
@@ -536,9 +554,10 @@ def build_interactive_config() -> ReleaseConfig:
         raise ReleaseError("Aborted by user.")
 
     if choice == "5":
-        custom_version = prompt_input("Enter version (e.g., 1.2.3 or 1.2.3-rc.4): ").strip()
-        if custom_version.startswith("v"):
-            custom_version = custom_version[1:]
+        custom_version = prompt_input(
+            "Enter version (e.g., 1.2.3 or 1.2.3-rc.4): "
+        ).strip()
+        custom_version = custom_version.removeprefix("v")
         if is_rc_version(custom_version):
             base_version, rc_number = parse_rc_components(custom_version)
             command = "rc"
@@ -584,7 +603,9 @@ def build_interactive_config() -> ReleaseConfig:
     config = ReleaseConfig(
         version=version,
         prerelease=prerelease,
-        base_version=base_version_selected if isinstance(base_version_selected, str) else None,
+        base_version=base_version_selected
+        if isinstance(base_version_selected, str)
+        else None,
         rc_number=int(rc_number) if rc_number is not None else None,
         manifest_paths=manifest_paths,
         notes=notes,
@@ -644,7 +665,9 @@ def create_config_from_args(args: argparse.Namespace) -> ReleaseConfig:
 def execute_release(config: ReleaseConfig) -> None:
     """Perform the release according to the supplied configuration."""
     release_tag = f"v{config.version}"
-    manifest_rel_paths = [str(path.relative_to(REPO_ROOT)) for path in config.manifest_paths]
+    manifest_rel_paths = [
+        str(path.relative_to(REPO_ROOT)) for path in config.manifest_paths
+    ]
 
     updated_manifests = update_manifest_versions(
         config.manifest_paths,
@@ -653,7 +676,9 @@ def execute_release(config: ReleaseConfig) -> None:
     )
 
     if config.create_commit and not config.dry_run:
-        run_git(["add", *[str(path.relative_to(REPO_ROOT)) for path in updated_manifests]])
+        run_git(
+            ["add", *[str(path.relative_to(REPO_ROOT)) for path in updated_manifests]]
+        )
         run_git(["commit", "-m", config.commit_message])
     elif config.create_commit:
         print("[dry-run] Would stage manifest changes and commit.")
@@ -683,7 +708,11 @@ def execute_release(config: ReleaseConfig) -> None:
             print("[dry-run] Would create GitHub release.")
         else:
             release_name = release_tag
-            if config.prerelease and config.base_version and config.rc_number is not None:
+            if (
+                config.prerelease
+                and config.base_version
+                and config.rc_number is not None
+            ):
                 release_name = f"{config.base_version} RC {config.rc_number}"
             create_github_release(
                 tag_name=release_tag,
@@ -698,7 +727,9 @@ def execute_release(config: ReleaseConfig) -> None:
     print("\nRelease details:")
     print(f"  Version:      {config.version}")
     print(f"  Tag:          {release_tag}")
-    print(f"  Type:         {'Release Candidate' if config.prerelease else 'Final Release'}")
+    print(
+        f"  Type:         {'Release Candidate' if config.prerelease else 'Final Release'}"
+    )
     if config.rc_number:
         print(f"  RC number:    {config.rc_number}")
     if config.base_version:

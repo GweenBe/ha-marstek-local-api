@@ -1,4 +1,5 @@
 """Config flow for Marstek Local API integration."""
+
 from __future__ import annotations
 
 import asyncio
@@ -6,7 +7,6 @@ import logging
 from typing import Any
 
 import voluptuous as vol
-
 from homeassistant import config_entries
 from homeassistant.components import dhcp
 from homeassistant.config_entries import ConfigEntry
@@ -17,7 +17,13 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 
 from .api import MarstekAPIError, MarstekUDPClient
-from .const import CONF_PORT, DATA_COORDINATOR, DEFAULT_PORT, DEFAULT_SCAN_INTERVAL, DOMAIN
+from .const import (
+    CONF_PORT,
+    DATA_COORDINATOR,
+    DEFAULT_PORT,
+    DEFAULT_SCAN_INTERVAL,
+    DOMAIN,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -29,7 +35,9 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
 )
 
 
-async def validate_input(hass: HomeAssistant, data: dict[str, Any], use_ephemeral_port: bool = False) -> dict[str, Any]:
+async def validate_input(
+    hass: HomeAssistant, data: dict[str, Any], use_ephemeral_port: bool = False
+) -> dict[str, Any]:
     """Validate the user input allows us to connect.
 
     Data has the keys from STEP_USER_DATA_SCHEMA with values provided by the user.
@@ -37,7 +45,9 @@ async def validate_input(hass: HomeAssistant, data: dict[str, Any], use_ephemera
     """
     # Always bind to device port (reuse_port allows multiple instances)
     target_port = data.get(CONF_PORT, DEFAULT_PORT)
-    api = MarstekUDPClient(hass, data.get(CONF_HOST), target_port, remote_port=target_port)
+    api = MarstekUDPClient(
+        hass, data.get(CONF_HOST), target_port, remote_port=target_port
+    )
 
     try:
         await api.connect()
@@ -62,6 +72,7 @@ async def validate_input(hass: HomeAssistant, data: dict[str, Any], use_ephemera
         raise CannotConnect from err
     finally:
         await api.disconnect()
+
 
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Marstek Local API."""
@@ -90,35 +101,55 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             # Temporarily disconnect existing integration clients to avoid port conflicts
             paused_clients = []
             for entry in self._async_current_entries():
-                if DOMAIN in self.hass.data and entry.entry_id in self.hass.data[DOMAIN]:
-                    coordinator = self.hass.data[DOMAIN][entry.entry_id].get(DATA_COORDINATOR)
+                if (
+                    DOMAIN in self.hass.data
+                    and entry.entry_id in self.hass.data[DOMAIN]
+                ):
+                    coordinator = self.hass.data[DOMAIN][entry.entry_id].get(
+                        DATA_COORDINATOR
+                    )
                     if coordinator:
                         # Handle both single-device and multi-device coordinators
-                        if hasattr(coordinator, 'device_coordinators'):
+                        if hasattr(coordinator, "device_coordinators"):
                             # Multi-device coordinator
-                            _LOGGER.debug("Pausing multi-device coordinator %s during discovery", entry.title)
-                            for device_coordinator in coordinator.device_coordinators.values():
+                            _LOGGER.debug(
+                                "Pausing multi-device coordinator %s during discovery",
+                                entry.title,
+                            )
+                            for (
+                                device_coordinator
+                            ) in coordinator.device_coordinators.values():
                                 if device_coordinator.api:
                                     await device_coordinator.api.disconnect()
                                     paused_clients.append(device_coordinator.api)
-                        elif hasattr(coordinator, 'api') and coordinator.api:
+                        elif hasattr(coordinator, "api") and coordinator.api:
                             # Single-device coordinator
-                            _LOGGER.debug("Pausing API client for %s during discovery", entry.title)
+                            _LOGGER.debug(
+                                "Pausing API client for %s during discovery",
+                                entry.title,
+                            )
                             await coordinator.api.disconnect()
                             paused_clients.append(coordinator.api)
 
             # Wait a bit for disconnections to complete and sockets to close
             import asyncio
+
             await asyncio.sleep(1)
 
             # Bind to same port as device (required by Marstek protocol)
-            api = MarstekUDPClient(self.hass, port=DEFAULT_PORT, remote_port=DEFAULT_PORT)
+            api = MarstekUDPClient(
+                self.hass, port=DEFAULT_PORT, remote_port=DEFAULT_PORT
+            )
             try:
                 await api.connect()
                 self._discovered_devices = await api.discover_devices()
                 await api.disconnect()
 
-                _LOGGER.info("Discovered %d device(s): %s", len(self._discovered_devices), self._discovered_devices)
+                _LOGGER.info(
+                    "Discovered %d device(s): %s",
+                    len(self._discovered_devices),
+                    self._discovered_devices,
+                )
             except Exception as err:
                 _LOGGER.error("Discovery failed: %s", err, exc_info=True)
                 try:
@@ -133,10 +164,14 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 # Resume paused clients
                 for client in paused_clients:
                     try:
-                        _LOGGER.debug("Resuming paused API client for host %s", client.host)
+                        _LOGGER.debug(
+                            "Resuming paused API client for host %s", client.host
+                        )
                         await client.connect()
                     except Exception as err:
-                        _LOGGER.warning("Failed to resume client for host %s: %s", client.host, err)
+                        _LOGGER.warning(
+                            "Failed to resume client for host %s: %s", client.host, err
+                        )
 
             if not self._discovered_devices:
                 # No devices found, offer manual entry
@@ -147,13 +182,20 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
             # Add "All devices" option if multiple devices found
             if len(self._discovered_devices) > 1:
-                devices_list["__all__"] = f"All devices ({len(self._discovered_devices)} batteries)"
+                devices_list["__all__"] = (
+                    f"All devices ({len(self._discovered_devices)} batteries)"
+                )
 
             for device in self._discovered_devices:
                 mac = device["mac"]
                 # Show all devices, the abort happens when user selects one already configured
                 devices_list[mac] = f"{device['name']} ({device['ip']})"
-                _LOGGER.debug("Adding device to list: %s (%s) MAC: %s", device['name'], device['ip'], mac)
+                _LOGGER.debug(
+                    "Adding device to list: %s (%s) MAC: %s",
+                    device["name"],
+                    device["ip"],
+                    mac,
+                )
 
             _LOGGER.info("Built device list with %d device(s)", len(devices_list))
 
@@ -180,16 +222,14 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if selected == "__all__":
             # Create multi-device entry using combined BLE MACs for uniqueness
             all_ble_macs = sorted(
-                {
-                    d["ble_mac"]
-                    for d in self._discovered_devices
-                    if d.get("ble_mac")
-                }
+                {d["ble_mac"] for d in self._discovered_devices if d.get("ble_mac")}
             )
             unique_id = "_".join(all_ble_macs)
 
             if not unique_id:
-                _LOGGER.debug("No BLE MACs found during multi-device selection; skipping duplicate guard")
+                _LOGGER.debug(
+                    "No BLE MACs found during multi-device selection; skipping duplicate guard"
+                )
             else:
                 await self.async_set_unique_id(unique_id)
                 self._abort_if_unique_id_configured()
@@ -223,7 +263,10 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         # Check if already configured
         unique_id = device.get("ble_mac")
         if not unique_id:
-            _LOGGER.debug("Device %s missing BLE MAC; continuing without duplicate guard", device.get("ip"))
+            _LOGGER.debug(
+                "Device %s missing BLE MAC; continuing without duplicate guard",
+                device.get("ip"),
+            )
         else:
             await self.async_set_unique_id(unique_id)
             self._abort_if_unique_id_configured()
@@ -254,7 +297,10 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 # Check if already configured
                 unique_id = info.get("ble_mac")
                 if not unique_id:
-                    _LOGGER.debug("Manual setup for host %s missing BLE MAC; skipping duplicate guard", user_input.get(CONF_HOST))
+                    _LOGGER.debug(
+                        "Manual setup for host %s missing BLE MAC; skipping duplicate guard",
+                        user_input.get(CONF_HOST),
+                    )
                 else:
                     await self.async_set_unique_id(unique_id)
                     self._abort_if_unique_id_configured()
@@ -283,9 +329,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
-    async def async_step_dhcp(
-        self, discovery_info: dhcp.DhcpServiceInfo
-    ) -> FlowResult:
+    async def async_step_dhcp(self, discovery_info: dhcp.DhcpServiceInfo) -> FlowResult:
         """Handle DHCP discovery."""
         # Extract info from DHCP discovery
         host = discovery_info.ip
@@ -296,13 +340,16 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             info = await validate_input(
                 self.hass,
                 {CONF_HOST: host, CONF_PORT: DEFAULT_PORT},
-                use_ephemeral_port=True
+                use_ephemeral_port=True,
             )
 
             # Check if already configured
             unique_id = info.get("ble_mac")
             if not unique_id:
-                _LOGGER.debug("DHCP discovery for host %s missing BLE MAC; skipping duplicate guard", host)
+                _LOGGER.debug(
+                    "DHCP discovery for host %s missing BLE MAC; skipping duplicate guard",
+                    host,
+                )
             else:
                 await self.async_set_unique_id(unique_id)
                 self._abort_if_unique_id_configured(updates={CONF_HOST: host})
@@ -466,7 +513,9 @@ class OptionsFlow(config_entries.OptionsFlow):
             step_id="rename_device",
             data_schema=vol.Schema(
                 {
-                    vol.Required("device", default=default_index): vol.In(device_options),
+                    vol.Required("device", default=default_index): vol.In(
+                        device_options
+                    ),
                     vol.Required("name", default=default_name): cv.string,
                 }
             ),
@@ -625,9 +674,7 @@ class OptionsFlow(config_entries.OptionsFlow):
 
                 mac = info.get("ble_mac") or info.get("wifi_mac")
                 if any(
-                    mac
-                    and mac
-                    == (device.get("ble_mac") or device.get("wifi_mac"))
+                    mac and mac == (device.get("ble_mac") or device.get("wifi_mac"))
                     for device in self._devices
                 ):
                     errors["base"] = "device_already_configured"
@@ -662,9 +709,9 @@ class OptionsFlow(config_entries.OptionsFlow):
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_HOST): cv.string,
-                    vol.Optional(
-                        CONF_PORT, default=DEFAULT_PORT
-                    ): vol.All(vol.Coerce(int), vol.Range(min=1, max=65535)),
+                    vol.Optional(CONF_PORT, default=DEFAULT_PORT): vol.All(
+                        vol.Coerce(int), vol.Range(min=1, max=65535)
+                    ),
                 }
             ),
             errors=errors,
@@ -697,7 +744,9 @@ class OptionsFlow(config_entries.OptionsFlow):
             await api.connect()
             self._discovered_devices = await api.discover_devices()
         except Exception as err:  # pylint: disable=broad-except
-            _LOGGER.error("Discovery failed during options flow: %s", err, exc_info=True)
+            _LOGGER.error(
+                "Discovery failed during options flow: %s", err, exc_info=True
+            )
         finally:
             try:
                 await api.disconnect()

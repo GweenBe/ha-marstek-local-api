@@ -1,4 +1,5 @@
 """Service helpers for the Marstek Local API integration."""
+
 from __future__ import annotations
 
 import asyncio
@@ -6,7 +7,6 @@ import logging
 from datetime import time
 
 import voluptuous as vol
-
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
@@ -36,6 +36,7 @@ SERVICE_REQUEST_SYNC_SCHEMA = vol.Schema(
     }
 )
 
+
 # Schedule service schemas
 def _days_to_week_set(days: list[str]) -> int:
     """Convert list of day names to week_set bitmap."""
@@ -45,13 +46,17 @@ def _days_to_week_set(days: list[str]) -> int:
 SERVICE_SET_MANUAL_SCHEDULE_SCHEMA = vol.Schema(
     {
         vol.Required("device_id"): cv.string,
-        vol.Required("time_num"): vol.All(vol.Coerce(int), vol.Range(min=0, max=MAX_SCHEDULE_SLOTS - 1)),
+        vol.Required("time_num"): vol.All(
+            vol.Coerce(int), vol.Range(min=0, max=MAX_SCHEDULE_SLOTS - 1)
+        ),
         vol.Required("start_time"): cv.time,
         vol.Required("end_time"): cv.time,
         vol.Optional("days", default=list(WEEKDAY_MAP.keys())): vol.All(
             cv.ensure_list, [vol.In(WEEKDAY_MAP.keys())]
         ),
-        vol.Optional("power", default=0): vol.Coerce(int),  # Negative=charge, positive=discharge, 0=no limit
+        vol.Optional("power", default=0): vol.Coerce(
+            int
+        ),  # Negative=charge, positive=discharge, 0=no limit
         vol.Optional("enabled", default=True): cv.boolean,
     }
 )
@@ -62,13 +67,17 @@ SERVICE_SET_MANUAL_SCHEDULES_SCHEMA = vol.Schema(
         vol.Required("schedules"): [
             vol.Schema(
                 {
-                    vol.Required("time_num"): vol.All(vol.Coerce(int), vol.Range(min=0, max=MAX_SCHEDULE_SLOTS - 1)),
+                    vol.Required("time_num"): vol.All(
+                        vol.Coerce(int), vol.Range(min=0, max=MAX_SCHEDULE_SLOTS - 1)
+                    ),
                     vol.Required("start_time"): cv.time,
                     vol.Required("end_time"): cv.time,
                     vol.Optional("days", default=list(WEEKDAY_MAP.keys())): vol.All(
                         cv.ensure_list, [vol.In(WEEKDAY_MAP.keys())]
                     ),
-                    vol.Optional("power", default=0): vol.Coerce(int),  # Negative=charge, positive=discharge, 0=no limit
+                    vol.Optional("power", default=0): vol.Coerce(
+                        int
+                    ),  # Negative=charge, positive=discharge, 0=no limit
                     vol.Optional("enabled", default=True): cv.boolean,
                 }
             )
@@ -85,7 +94,9 @@ SERVICE_CLEAR_MANUAL_SCHEDULES_SCHEMA = vol.Schema(
 SERVICE_SET_PASSIVE_MODE_SCHEMA = vol.Schema(
     {
         vol.Required("device_id"): cv.string,
-        vol.Required("power"): vol.All(vol.Coerce(int), vol.Range(min=-10000, max=10000)),
+        vol.Required("power"): vol.All(
+            vol.Coerce(int), vol.Range(min=-10000, max=10000)
+        ),
         vol.Required("duration"): vol.All(vol.Coerce(int), vol.Range(min=1, max=86400)),
     }
 )
@@ -94,7 +105,9 @@ SERVICE_SET_PASSIVE_MODE_SCHEMA = vol.Schema(
 def _resolve_device_context(
     hass: HomeAssistant,
     device_id: str,
-) -> tuple[MarstekDataUpdateCoordinator, MarstekMultiDeviceCoordinator | None, str | None]:
+) -> tuple[
+    MarstekDataUpdateCoordinator, MarstekMultiDeviceCoordinator | None, str | None
+]:
     """Resolve the per-device coordinator (and aggregate coordinator if any) for a Home Assistant device."""
     domain_data = hass.data.get(DOMAIN)
     if not domain_data:
@@ -129,9 +142,7 @@ def _resolve_device_context(
                 break
 
         if not device_identifier:
-            raise HomeAssistantError(
-                f"Device {device_id} lacks Marstek identifiers"
-            )
+            raise HomeAssistantError(f"Device {device_id} lacks Marstek identifiers")
 
         if device_identifier.startswith("system_"):
             raise HomeAssistantError(
@@ -173,7 +184,9 @@ async def _refresh_after_write(
         try:
             await aggregate_coordinator.async_request_refresh()
         except Exception as err:  # noqa: BLE001
-            _LOGGER.warning("Failed to refresh aggregate coordinator after write: %s", err)
+            _LOGGER.warning(
+                "Failed to refresh aggregate coordinator after write: %s", err
+            )
 
 
 def _apply_local_mode_state(
@@ -274,9 +287,11 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         power = call.data["power"]
         enabled = call.data["enabled"]
 
-        device_coordinator, aggregate_coordinator, device_identifier = _resolve_device_context(
-            hass,
-            device_id,
+        device_coordinator, aggregate_coordinator, device_identifier = (
+            _resolve_device_context(
+                hass,
+                device_id,
+            )
         )
         target_label = device_identifier or device_id
 
@@ -327,9 +342,11 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         device_id = call.data["device_id"]
         schedules = call.data["schedules"]
 
-        device_coordinator, aggregate_coordinator, device_identifier = _resolve_device_context(
-            hass,
-            device_id,
+        device_coordinator, aggregate_coordinator, device_identifier = (
+            _resolve_device_context(
+                hass,
+                device_id,
+            )
         )
         target_label = device_identifier or device_id
 
@@ -399,9 +416,11 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         """Clear all manual schedules by disabling all slots."""
         device_id = call.data["device_id"]
 
-        device_coordinator, aggregate_coordinator, device_identifier = _resolve_device_context(
-            hass,
-            device_id,
+        device_coordinator, aggregate_coordinator, device_identifier = (
+            _resolve_device_context(
+                hass,
+                device_id,
+            )
         )
         target_label = device_identifier or device_id
 
@@ -484,9 +503,11 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         power = call.data["power"]
         duration = call.data["duration"]
 
-        device_coordinator, aggregate_coordinator, device_identifier = _resolve_device_context(
-            hass,
-            device_id,
+        device_coordinator, aggregate_coordinator, device_identifier = (
+            _resolve_device_context(
+                hass,
+                device_id,
+            )
         )
         target_label = device_identifier or device_id
 
@@ -553,11 +574,15 @@ async def async_unload_services(hass: HomeAssistant) -> None:
 
     if hass.services.has_service(DOMAIN, SERVICE_SET_MANUAL_SCHEDULES):
         hass.services.async_remove(DOMAIN, SERVICE_SET_MANUAL_SCHEDULES)
-        _LOGGER.debug("Unregistered service %s.%s", DOMAIN, SERVICE_SET_MANUAL_SCHEDULES)
+        _LOGGER.debug(
+            "Unregistered service %s.%s", DOMAIN, SERVICE_SET_MANUAL_SCHEDULES
+        )
 
     if hass.services.has_service(DOMAIN, SERVICE_CLEAR_MANUAL_SCHEDULES):
         hass.services.async_remove(DOMAIN, SERVICE_CLEAR_MANUAL_SCHEDULES)
-        _LOGGER.debug("Unregistered service %s.%s", DOMAIN, SERVICE_CLEAR_MANUAL_SCHEDULES)
+        _LOGGER.debug(
+            "Unregistered service %s.%s", DOMAIN, SERVICE_CLEAR_MANUAL_SCHEDULES
+        )
 
     if hass.services.has_service(DOMAIN, SERVICE_SET_PASSIVE_MODE):
         hass.services.async_remove(DOMAIN, SERVICE_SET_PASSIVE_MODE)

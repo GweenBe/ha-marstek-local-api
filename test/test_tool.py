@@ -212,6 +212,7 @@ sensor_module = load_module_from_file(
 # Extract integration components we need
 MarstekUDPClient = api_module.MarstekUDPClient
 DEFAULT_PORT = const.DEFAULT_PORT
+PORT = DEFAULT_PORT  # overridden by --port in main()
 DEVICE_MODEL_VENUS_D = const.DEVICE_MODEL_VENUS_D
 SENSOR_TYPES = sensor_module.SENSOR_TYPES
 MODE_AUTO = const.MODE_AUTO
@@ -267,7 +268,7 @@ async def _select_target_device(
 async def _with_api_client(target_ip: str | None, action: str, coro):
     """Helper to connect, select device, run coroutine, and disconnect."""
     hass = MockHass()
-    api = MarstekUDPClient(hass, port=DEFAULT_PORT)
+    api = MarstekUDPClient(hass, port=PORT, remote_port=PORT)
 
     try:
         await api.connect()
@@ -276,7 +277,7 @@ async def _with_api_client(target_ip: str | None, action: str, coro):
             return
         await coro(api, device)
     except PermissionError as err:
-        print(f"❌ Unable to open UDP socket on port {DEFAULT_PORT}: {err}")
+        print(f"❌ Unable to open UDP socket on port {PORT}: {err}")
     except Exception as err:  # pragma: no cover - diagnostic output
         print(f"❌ Error: {err}")
         import traceback
@@ -484,7 +485,7 @@ async def run_set_operating_mode(target_ip: str | None, mode_key: str) -> None:
 async def discover_and_test(target_ip: str | None) -> None:
     """Discover devices and exercise API methods."""
     hass = MockHass()
-    api = MarstekUDPClient(hass, port=DEFAULT_PORT)
+    api = MarstekUDPClient(hass, port=PORT, remote_port=PORT)
 
     try:
         await api.connect()
@@ -501,7 +502,7 @@ async def discover_and_test(target_ip: str | None) -> None:
             print("=" * 80)
             print()
             print("Step 1: Discovering devices on network...")
-            print(f"Broadcasting on port {DEFAULT_PORT}...")
+            print(f"Broadcasting on port {PORT}...")
             print()
             devices = await api.discover_devices(timeout=9)
 
@@ -778,6 +779,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--ip",
         help="Target device IP address. When omitted, the first discovered device is used.",
     )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=DEFAULT_PORT,
+        help="UDP port used locally and on the device",
+    )
     subparsers = parser.add_subparsers(dest="command")
     parser.set_defaults(command="discover")
 
@@ -829,6 +836,8 @@ def main() -> None:
     """Parse CLI arguments and execute the requested command."""
     parser = build_parser()
     args = parser.parse_args()
+    global PORT
+    PORT = args.port
     command = args.command or "discover"
     target_ip = getattr(args, "ip", None)
 

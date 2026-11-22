@@ -42,6 +42,16 @@ class MarstekSensorEntityDescription(SensorEntityDescription):
     category: str | None = None
 
 
+def _deci_wh_to_kwh(value: float | None) -> float | None:
+    """Convert a raw value in 0.1 Wh counts to kilowatt-hours."""
+    if value is None:
+        return None
+    try:
+        return float(value) / 10000
+    except (TypeError, ValueError):
+        return None
+
+
 def _wh_to_kwh(value: float | None) -> float | None:
     """Convert a raw value in watt-hours to kilowatt-hours."""
     if value is None:
@@ -284,6 +294,26 @@ SENSOR_TYPES: tuple[MarstekSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.POWER,
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=lambda data: data.get("em", {}).get("total_power"),
+        category="em",
+    ),
+    # input_energy / output_energy are not in the Marstek API PDF. Unit measured
+    # on a VenusE 3.0 FW 148: 0.1 Wh per count (500 counts ~ 49.5 Wh at ~1.4 kW).
+    MarstekSensorEntityDescription(
+        key="ct_energy_import",
+        name="CT energy import",
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        value_fn=lambda data: _deci_wh_to_kwh(data.get("em", {}).get("input_energy")),
+        category="em",
+    ),
+    MarstekSensorEntityDescription(
+        key="ct_energy_export",
+        name="CT energy export",
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        value_fn=lambda data: _deci_wh_to_kwh(data.get("em", {}).get("output_energy")),
         category="em",
     ),
     MarstekSensorEntityDescription(

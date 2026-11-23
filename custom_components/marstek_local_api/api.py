@@ -29,7 +29,6 @@ from .const import (
     METHOD_ES_MODE,
     METHOD_ES_SET_MODE,
     METHOD_ES_STATUS,
-    METHOD_GET_DATA,
     METHOD_GET_DEVICE,
     METHOD_PV_STATUS,
     METHOD_WIFI_STATUS,
@@ -843,19 +842,6 @@ class MarstekUDPClient:
         """Get energy meter (CT) status."""
         return await self.send_command(
             METHOD_EM_STATUS,
-            timeout=timeout,
-            max_attempts=max_attempts,
-        )
-
-    async def get_data(
-        self,
-        *,
-        timeout: int | None = None,
-        max_attempts: int | None = None,
-    ) -> dict | None:
-        """Get compact status snapshot (undocumented, HW3 firmware)."""
-        return await self.send_command(
-            METHOD_GET_DATA,
             timeout=timeout,
             max_attempts=max_attempts,
         )

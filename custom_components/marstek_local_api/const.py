@@ -39,8 +39,6 @@ METHOD_ES_STATUS: Final = "ES.GetStatus"
 METHOD_ES_MODE: Final = "ES.GetMode"
 METHOD_ES_SET_MODE: Final = "ES.SetMode"
 METHOD_EM_STATUS: Final = "EM.GetStatus"
-# Not in the official PDF; present in HW3 firmware (seen on FW 148)
-METHOD_GET_DATA: Final = "Marstek.GetData"
 
 # All API methods for compatibility tracking
 ALL_API_METHODS: Final = [
@@ -52,7 +50,6 @@ ALL_API_METHODS: Final = [
     METHOD_ES_STATUS,
     METHOD_ES_MODE,
     METHOD_EM_STATUS,
-    METHOD_GET_DATA,
 ]
 
 # JSON-RPC Error Codes (from API spec)

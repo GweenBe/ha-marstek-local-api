@@ -1,4 +1,5 @@
 """Constants for the Marstek Local API integration."""
+
 from typing import Final
 
 DOMAIN: Final = "marstek_local_api"
@@ -100,10 +101,10 @@ SERVICE_SET_PASSIVE_MODE: Final = "set_passive_mode"
 
 # Schedule configuration
 WEEKDAY_MAP: Final = {
-    "mon": 1,   # 0000001
-    "tue": 2,   # 0000010
-    "wed": 4,   # 0000100
-    "thu": 8,   # 0001000
+    "mon": 1,  # 0000001
+    "tue": 2,  # 0000010
+    "wed": 4,  # 0000100
+    "thu": 8,  # 0001000
     "fri": 16,  # 0010000
     "sat": 32,  # 0100000
     "sun": 64,  # 1000000

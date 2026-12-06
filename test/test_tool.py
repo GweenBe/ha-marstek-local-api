@@ -18,13 +18,13 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from dataclasses import dataclass, field
-from datetime import timedelta
 import importlib.util
 import json
 import sys
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 
 def load_module_from_file(module_name: str, file_path: Path):
@@ -37,13 +37,17 @@ def load_module_from_file(module_name: str, file_path: Path):
 
 
 # Get paths to integration modules
-integration_path = Path(__file__).parent.parent / "custom_components" / "marstek_local_api"
+integration_path = (
+    Path(__file__).parent.parent / "custom_components" / "marstek_local_api"
+)
 if not integration_path.exists():
     integration_path = Path("/config/custom_components/marstek_local_api")
 
 if not integration_path.exists():
     print("ERROR: Cannot find integration at:")
-    print(f"  - {Path(__file__).parent.parent / 'custom_components' / 'marstek_local_api'}")
+    print(
+        f"  - {Path(__file__).parent.parent / 'custom_components' / 'marstek_local_api'}"
+    )
     print("  - /config/custom_components/marstek_local_api")
     sys.exit(1)
 
@@ -66,7 +70,6 @@ if marstek_pkg is None:
 # Mock Home Assistant modules that are imported by the integration
 class MockHomeAssistant:  # pragma: no cover - simple mock
     """Mock HomeAssistant class."""
-    pass
 
 
 class MockDataUpdateCoordinator:  # pragma: no cover - simple mock
@@ -96,7 +99,6 @@ class MockSensorDeviceClass:  # pragma: no cover - simple mock
 
 class MockSensorEntity:
     """Mock SensorEntity class."""
-    pass
 
 
 @dataclass
@@ -121,30 +123,30 @@ class MockSensorStateClass:
 
 class MockConfigEntry:
     """Mock ConfigEntry class."""
-    pass
 
 
 class MockDeviceInfo:
     """Mock DeviceInfo class."""
-    pass
 
 
 class MockCoordinatorEntity:
     """Mock CoordinatorEntity class."""
-    pass
 
 
 class MockAddEntitiesCallback:
     """Mock AddEntitiesCallback class."""
-    pass
 
 
 # Register mock modules
 homeassistant_core = type(sys)("homeassistant.core")
 homeassistant_core.HomeAssistant = MockHomeAssistant
 
-homeassistant_helpers_update_coordinator = type(sys)("homeassistant.helpers.update_coordinator")
-homeassistant_helpers_update_coordinator.DataUpdateCoordinator = MockDataUpdateCoordinator
+homeassistant_helpers_update_coordinator = type(sys)(
+    "homeassistant.helpers.update_coordinator"
+)
+homeassistant_helpers_update_coordinator.DataUpdateCoordinator = (
+    MockDataUpdateCoordinator
+)
 homeassistant_helpers_update_coordinator.UpdateFailed = MockUpdateFailed
 homeassistant_helpers_update_coordinator.CoordinatorEntity = MockCoordinatorEntity
 
@@ -159,39 +161,58 @@ homeassistant_config_entries.ConfigEntry = MockConfigEntry
 
 homeassistant_const = type(sys)("homeassistant.const")
 homeassistant_const.PERCENTAGE = "%"
-homeassistant_const.UnitOfElectricCurrent = type("UnitOfElectricCurrent", (), {"AMPERE": "A"})()
-homeassistant_const.UnitOfElectricPotential = type("UnitOfElectricPotential", (), {"VOLT": "V"})()
-homeassistant_const.UnitOfEnergy = type("UnitOfEnergy", (), {"WATT_HOUR": "Wh", "KILO_WATT_HOUR": "kWh"})()
+homeassistant_const.UnitOfElectricCurrent = type(
+    "UnitOfElectricCurrent", (), {"AMPERE": "A"}
+)()
+homeassistant_const.UnitOfElectricPotential = type(
+    "UnitOfElectricPotential", (), {"VOLT": "V"}
+)()
+homeassistant_const.UnitOfEnergy = type(
+    "UnitOfEnergy", (), {"WATT_HOUR": "Wh", "KILO_WATT_HOUR": "kWh"}
+)()
 homeassistant_const.UnitOfPower = type("UnitOfPower", (), {"WATT": "W"})()
-homeassistant_const.UnitOfTemperature = type("UnitOfTemperature", (), {"CELSIUS": "°C"})()
+homeassistant_const.UnitOfTemperature = type(
+    "UnitOfTemperature", (), {"CELSIUS": "°C"}
+)()
 homeassistant_const.UnitOfTime = type("UnitOfTime", (), {"SECONDS": "s"})()
 
 homeassistant_helpers_entity = type(sys)("homeassistant.helpers.entity")
 homeassistant_helpers_entity.DeviceInfo = MockDeviceInfo
 
-homeassistant_helpers_entity_platform = type(sys)("homeassistant.helpers.entity_platform")
+homeassistant_helpers_entity_platform = type(sys)(
+    "homeassistant.helpers.entity_platform"
+)
 homeassistant_helpers_entity_platform.AddEntitiesCallback = MockAddEntitiesCallback
 
 sys.modules["homeassistant"] = type(sys)("homeassistant")
 sys.modules["homeassistant.core"] = homeassistant_core
 sys.modules["homeassistant.helpers"] = type(sys)("homeassistant.helpers")
-sys.modules["homeassistant.helpers.update_coordinator"] = homeassistant_helpers_update_coordinator
+sys.modules["homeassistant.helpers.update_coordinator"] = (
+    homeassistant_helpers_update_coordinator
+)
 sys.modules["homeassistant.components"] = type(sys)("homeassistant.components")
 sys.modules["homeassistant.components.sensor"] = homeassistant_components_sensor
 sys.modules["homeassistant.config_entries"] = homeassistant_config_entries
 sys.modules["homeassistant.const"] = homeassistant_const
 sys.modules["homeassistant.helpers.entity"] = homeassistant_helpers_entity
-sys.modules["homeassistant.helpers.entity_platform"] = homeassistant_helpers_entity_platform
+sys.modules["homeassistant.helpers.entity_platform"] = (
+    homeassistant_helpers_entity_platform
+)
 
 # Load integration modules in dependency order
 const = load_module_from_file(f"{package_name}.const", integration_path / "const.py")
 api_module = load_module_from_file(f"{package_name}.api", integration_path / "api.py")
-coordinator_module = load_module_from_file(f"{package_name}.coordinator", integration_path / "coordinator.py")
-sensor_module = load_module_from_file(f"{package_name}.sensor", integration_path / "sensor.py")
+coordinator_module = load_module_from_file(
+    f"{package_name}.coordinator", integration_path / "coordinator.py"
+)
+sensor_module = load_module_from_file(
+    f"{package_name}.sensor", integration_path / "sensor.py"
+)
 
 # Extract integration components we need
 MarstekUDPClient = api_module.MarstekUDPClient
 DEFAULT_PORT = const.DEFAULT_PORT
+PORT = DEFAULT_PORT  # overridden by --port in main()
 DEVICE_MODEL_VENUS_D = const.DEVICE_MODEL_VENUS_D
 SENSOR_TYPES = sensor_module.SENSOR_TYPES
 MODE_AUTO = const.MODE_AUTO
@@ -200,6 +221,7 @@ MODE_MANUAL = const.MODE_MANUAL
 MODE_PASSIVE = const.MODE_PASSIVE
 WEEKDAY_MAP = const.WEEKDAY_MAP
 MAX_SCHEDULE_SLOTS = const.MAX_SCHEDULE_SLOTS
+
 
 class MockHass:
     """Mock Home Assistant object for testing."""
@@ -222,7 +244,9 @@ def _days_to_week_set(days: list[str]) -> int:
     return sum(WEEKDAY_MAP[day] for day in days)
 
 
-async def _select_target_device(api: MarstekUDPClient, target_ip: str | None, action: str):
+async def _select_target_device(
+    api: MarstekUDPClient, target_ip: str | None, action: str
+):
     """Resolve the device to operate on, returning device metadata."""
     if target_ip:
         print(f"{action}: Using specified device {target_ip}")
@@ -244,7 +268,7 @@ async def _select_target_device(api: MarstekUDPClient, target_ip: str | None, ac
 async def _with_api_client(target_ip: str | None, action: str, coro):
     """Helper to connect, select device, run coroutine, and disconnect."""
     hass = MockHass()
-    api = MarstekUDPClient(hass, port=DEFAULT_PORT)
+    api = MarstekUDPClient(hass, port=PORT, remote_port=PORT)
 
     try:
         await api.connect()
@@ -253,10 +277,11 @@ async def _with_api_client(target_ip: str | None, action: str, coro):
             return
         await coro(api, device)
     except PermissionError as err:
-        print(f"❌ Unable to open UDP socket on port {DEFAULT_PORT}: {err}")
+        print(f"❌ Unable to open UDP socket on port {PORT}: {err}")
     except Exception as err:  # pragma: no cover - diagnostic output
         print(f"❌ Error: {err}")
         import traceback
+
         traceback.print_exc()
     finally:
         await api.disconnect()
@@ -377,7 +402,9 @@ async def run_clear_schedules(target_ip: str | None) -> None:
     await _with_api_client(target_ip, "Clear schedules", _clear)
 
 
-async def run_set_passive_mode(target_ip: str | None, power: int, duration: int) -> None:
+async def run_set_passive_mode(
+    target_ip: str | None, power: int, duration: int
+) -> None:
     """Set passive mode with the requested power and duration."""
 
     async def _apply(api: MarstekUDPClient, device: dict[str, Any]) -> None:
@@ -458,7 +485,7 @@ async def run_set_operating_mode(target_ip: str | None, mode_key: str) -> None:
 async def discover_and_test(target_ip: str | None) -> None:
     """Discover devices and exercise API methods."""
     hass = MockHass()
-    api = MarstekUDPClient(hass, port=DEFAULT_PORT)
+    api = MarstekUDPClient(hass, port=PORT, remote_port=PORT)
 
     try:
         await api.connect()
@@ -466,14 +493,16 @@ async def discover_and_test(target_ip: str | None) -> None:
         devices = None
         if target_ip:
             api.host = target_ip
-            devices = [{"name": target_ip, "ip": target_ip, "mac": None, "firmware": "Unknown"}]
+            devices = [
+                {"name": target_ip, "ip": target_ip, "mac": None, "firmware": "Unknown"}
+            ]
         else:
             print("=" * 80)
             print("Marstek Local API Integration - Standalone Test")
             print("=" * 80)
             print()
             print("Step 1: Discovering devices on network...")
-            print(f"Broadcasting on port {DEFAULT_PORT}...")
+            print(f"Broadcasting on port {PORT}...")
             print()
             devices = await api.discover_devices(timeout=9)
 
@@ -529,7 +558,9 @@ async def discover_and_test(target_ip: str | None) -> None:
             wifi_status = await api.get_wifi_status()
             if wifi_status:
                 print(f"  SSID:              {wifi_status.get('ssid', 'N/A')}")
-                print(f"  Signal Strength:   {format_value(wifi_status.get('rssi'), ' dBm')}")
+                print(
+                    f"  Signal Strength:   {format_value(wifi_status.get('rssi'), ' dBm')}"
+                )
                 print(f"  IP Address:        {wifi_status.get('sta_ip', 'N/A')}")
                 print(f"  Gateway:           {wifi_status.get('sta_gate', 'N/A')}")
                 print(f"  Subnet Mask:       {wifi_status.get('sta_mask', 'N/A')}")
@@ -563,8 +594,12 @@ async def discover_and_test(target_ip: str | None) -> None:
             print("-" * 80)
             battery_status = await api.get_battery_status()
             if battery_status:
-                bat_temp = coordinator.compatibility.scale_value(battery_status.get("bat_temp"), "bat_temp")
-                bat_capacity = coordinator.compatibility.scale_value(battery_status.get("bat_capacity"), "bat_capacity")
+                bat_temp = coordinator.compatibility.scale_value(
+                    battery_status.get("bat_temp"), "bat_temp"
+                )
+                bat_capacity = coordinator.compatibility.scale_value(
+                    battery_status.get("bat_capacity"), "bat_capacity"
+                )
 
                 soc = battery_status.get("soc")
                 rated_capacity = battery_status.get("rated_capacity")
@@ -572,9 +607,15 @@ async def discover_and_test(target_ip: str | None) -> None:
                 print(f"  State of Charge:        {format_value(soc, '%')}")
                 print(f"  Temperature:            {format_value(bat_temp, '°C')}")
                 print(f"  Remaining Capacity:     {format_value(bat_capacity, ' Wh')}")
-                print(f"  Rated Capacity:         {format_value(rated_capacity, ' Wh')}")
-                print(f"  Charging Enabled:       {battery_status.get('charg_flag', False)}")
-                print(f"  Discharging Enabled:    {battery_status.get('dischrg_flag', False)}")
+                print(
+                    f"  Rated Capacity:         {format_value(rated_capacity, ' Wh')}"
+                )
+                print(
+                    f"  Charging Enabled:       {battery_status.get('charg_flag', False)}"
+                )
+                print(
+                    f"  Discharging Enabled:    {battery_status.get('dischrg_flag', False)}"
+                )
             else:
                 print("  ⚠️  Failed to get battery status")
             print()
@@ -584,14 +625,19 @@ async def discover_and_test(target_ip: str | None) -> None:
             print("-" * 80)
             es_status = await api.get_es_status()
             if es_status:
-                bat_power = coordinator.compatibility.scale_value(es_status.get("bat_power"), "bat_power")
+                bat_power = coordinator.compatibility.scale_value(
+                    es_status.get("bat_power"), "bat_power"
+                )
                 total_grid_input = coordinator.compatibility.scale_value(
                     es_status.get("total_grid_input_energy"), "total_grid_input_energy"
                 )
                 total_grid_output = coordinator.compatibility.scale_value(
-                    es_status.get("total_grid_output_energy"), "total_grid_output_energy"
+                    es_status.get("total_grid_output_energy"),
+                    "total_grid_output_energy",
                 )
-                total_load = coordinator.compatibility.scale_value(es_status.get("total_load_energy"), "total_load_energy")
+                total_load = coordinator.compatibility.scale_value(
+                    es_status.get("total_load_energy"), "total_load_energy"
+                )
 
                 data = {
                     "es": {
@@ -610,22 +656,42 @@ async def discover_and_test(target_ip: str | None) -> None:
                 bat_power_out = sensor_map["battery_power_out"].value_fn(data)
                 bat_state = sensor_map["battery_state"].value_fn(data)
                 available_capacity = (
-                    sensor_map["battery_available_capacity"].value_fn(data) if battery_status else None
+                    sensor_map["battery_available_capacity"].value_fn(data)
+                    if battery_status
+                    else None
                 )
 
-                print(f"  Battery SOC:            {format_value(es_status.get('bat_soc'), '%')}")
-                print(f"  Battery Capacity:       {format_value(es_status.get('bat_cap'), ' Wh')}")
+                print(
+                    f"  Battery SOC:            {format_value(es_status.get('bat_soc'), '%')}"
+                )
+                print(
+                    f"  Battery Capacity:       {format_value(es_status.get('bat_cap'), ' Wh')}"
+                )
                 print(f"  Battery Power:          {format_value(bat_power, ' W')}")
                 print(f"  Battery State:          {bat_state}")
                 print(f"  Battery Power In:       {format_value(bat_power_in, ' W')}")
                 print(f"  Battery Power Out:      {format_value(bat_power_out, ' W')}")
-                print(f"  Available Capacity:     {format_value(available_capacity, ' Wh')}")
-                print(f"  Grid Power:             {format_value(es_status.get('ongrid_power'), ' W')}")
-                print(f"  Off-Grid Power:         {format_value(es_status.get('offgrid_power'), ' W')}")
-                print(f"  Solar Power:            {format_value(es_status.get('pv_power'), ' W')}")
-                print(f"  Total Solar Energy:     {format_value(es_status.get('total_pv_energy'), ' Wh')}")
-                print(f"  Total Grid Import:      {format_value(total_grid_input, ' Wh')}")
-                print(f"  Total Grid Export:      {format_value(total_grid_output, ' Wh')}")
+                print(
+                    f"  Available Capacity:     {format_value(available_capacity, ' Wh')}"
+                )
+                print(
+                    f"  Grid Power:             {format_value(es_status.get('ongrid_power'), ' W')}"
+                )
+                print(
+                    f"  Off-Grid Power:         {format_value(es_status.get('offgrid_power'), ' W')}"
+                )
+                print(
+                    f"  Solar Power:            {format_value(es_status.get('pv_power'), ' W')}"
+                )
+                print(
+                    f"  Total Solar Energy:     {format_value(es_status.get('total_pv_energy'), ' Wh')}"
+                )
+                print(
+                    f"  Total Grid Import:      {format_value(total_grid_input, ' Wh')}"
+                )
+                print(
+                    f"  Total Grid Export:      {format_value(total_grid_output, ' Wh')}"
+                )
                 print(f"  Total Load Energy:      {format_value(total_load, ' Wh')}")
             else:
                 print("  ⚠️  Failed to get energy system status")
@@ -637,9 +703,15 @@ async def discover_and_test(target_ip: str | None) -> None:
             mode_status = await api.get_es_mode()
             if mode_status:
                 print(f"  Current Mode:           {mode_status.get('mode', 'N/A')}")
-                print(f"  Grid Power:             {format_value(mode_status.get('ongrid_power'), ' W')}")
-                print(f"  Off-Grid Power:         {format_value(mode_status.get('offgrid_power'), ' W')}")
-                print(f"  Battery SOC:            {format_value(mode_status.get('bat_soc'), '%')}")
+                print(
+                    f"  Grid Power:             {format_value(mode_status.get('ongrid_power'), ' W')}"
+                )
+                print(
+                    f"  Off-Grid Power:         {format_value(mode_status.get('offgrid_power'), ' W')}"
+                )
+                print(
+                    f"  Battery SOC:            {format_value(mode_status.get('bat_soc'), '%')}"
+                )
             else:
                 print("  ⚠️  Failed to get operating mode")
             print()
@@ -653,10 +725,18 @@ async def discover_and_test(target_ip: str | None) -> None:
                 ct_connected = ct_state == 1
                 print(f"  CT Connected:           {ct_connected}")
                 if ct_connected:
-                    print(f"  Phase A Power:          {format_value(em_status.get('a_power'), ' W')}")
-                    print(f"  Phase B Power:          {format_value(em_status.get('b_power'), ' W')}")
-                    print(f"  Phase C Power:          {format_value(em_status.get('c_power'), ' W')}")
-                    print(f"  Total Power:            {format_value(em_status.get('total_power'), ' W')}")
+                    print(
+                        f"  Phase A Power:          {format_value(em_status.get('a_power'), ' W')}"
+                    )
+                    print(
+                        f"  Phase B Power:          {format_value(em_status.get('b_power'), ' W')}"
+                    )
+                    print(
+                        f"  Phase C Power:          {format_value(em_status.get('c_power'), ' W')}"
+                    )
+                    print(
+                        f"  Total Power:            {format_value(em_status.get('total_power'), ' W')}"
+                    )
                 else:
                     print("  (No CT connected)")
             else:
@@ -669,9 +749,15 @@ async def discover_and_test(target_ip: str | None) -> None:
                 print("-" * 80)
                 pv_status = await api.get_pv_status()
                 if pv_status:
-                    print(f"  PV Power:               {format_value(pv_status.get('pv_power'), ' W')}")
-                    print(f"  PV Voltage:             {format_value(pv_status.get('pv_voltage'), ' V')}")
-                    print(f"  PV Current:             {format_value(pv_status.get('pv_current'), ' A')}")
+                    print(
+                        f"  PV Power:               {format_value(pv_status.get('pv_power'), ' W')}"
+                    )
+                    print(
+                        f"  PV Voltage:             {format_value(pv_status.get('pv_voltage'), ' V')}"
+                    )
+                    print(
+                        f"  PV Current:             {format_value(pv_status.get('pv_current'), ' A')}"
+                    )
                 else:
                     print("  ⚠️  Failed to get PV status")
                 print()
@@ -693,10 +779,18 @@ def build_parser() -> argparse.ArgumentParser:
         "--ip",
         help="Target device IP address. When omitted, the first discovered device is used.",
     )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=DEFAULT_PORT,
+        help="UDP port used locally and on the device",
+    )
     subparsers = parser.add_subparsers(dest="command")
     parser.set_defaults(command="discover")
 
-    discover_parser = subparsers.add_parser("discover", help="Discover devices and print diagnostics")
+    discover_parser = subparsers.add_parser(
+        "discover", help="Discover devices and print diagnostics"
+    )
     discover_parser.set_defaults(command="discover")
 
     set_sched_parser = subparsers.add_parser(
@@ -715,7 +809,9 @@ def build_parser() -> argparse.ArgumentParser:
         "set-passive",
         help="Switch to passive mode with the given power and duration",
     )
-    passive_parser.add_argument("--power", type=int, default=-2000, help="Passive mode power in watts")
+    passive_parser.add_argument(
+        "--power", type=int, default=-2000, help="Passive mode power in watts"
+    )
     passive_parser.add_argument(
         "--duration",
         type=int,
@@ -728,7 +824,9 @@ def build_parser() -> argparse.ArgumentParser:
         "set-mode",
         help="Change the operating mode to Auto/AI/Manual",
     )
-    mode_parser.add_argument("mode", choices=sorted(MODE_CONFIG_MAP.keys()), help="Target operating mode")
+    mode_parser.add_argument(
+        "mode", choices=sorted(MODE_CONFIG_MAP.keys()), help="Target operating mode"
+    )
     mode_parser.set_defaults(command="set_mode")
 
     return parser
@@ -738,6 +836,8 @@ def main() -> None:
     """Parse CLI arguments and execute the requested command."""
     parser = build_parser()
     args = parser.parse_args()
+    global PORT
+    PORT = args.port
     command = args.command or "discover"
     target_ip = getattr(args, "ip", None)
 

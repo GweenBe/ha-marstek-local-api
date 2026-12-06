@@ -1,9 +1,10 @@
 """Sensor platform for Marstek Local API."""
+
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
-import logging
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -41,7 +42,17 @@ class MarstekSensorEntityDescription(SensorEntityDescription):
     category: str | None = None
 
 
-def _wh_to_kwh(value: float | int | None) -> float | None:
+def _deci_wh_to_kwh(value: float | None) -> float | None:
+    """Convert a raw value in 0.1 Wh counts to kilowatt-hours."""
+    if value is None:
+        return None
+    try:
+        return float(value) / 10000
+    except (TypeError, ValueError):
+        return None
+
+
+def _wh_to_kwh(value: float | None) -> float | None:
     """Convert a raw value in watt-hours to kilowatt-hours."""
     if value is None:
         return None
@@ -164,8 +175,10 @@ SENSOR_TYPES: tuple[MarstekSensorEntityDescription, ...] = (
         key="battery_state",
         name="State",
         value_fn=lambda data: (
-            "charging" if (data.get("es", {}).get("bat_power", 0) or 0) > 0
-            else "discharging" if (data.get("es", {}).get("bat_power", 0) or 0) < 0
+            "charging"
+            if (data.get("es", {}).get("bat_power", 0) or 0) > 0
+            else "discharging"
+            if (data.get("es", {}).get("bat_power", 0) or 0) < 0
             else "idle"
         ),
         category="es",
@@ -221,7 +234,9 @@ SENSOR_TYPES: tuple[MarstekSensorEntityDescription, ...] = (
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         device_class=SensorDeviceClass.ENERGY,
         state_class=SensorStateClass.TOTAL_INCREASING,
-        value_fn=lambda data: _wh_to_kwh(data.get("es", {}).get("total_grid_input_energy")),
+        value_fn=lambda data: _wh_to_kwh(
+            data.get("es", {}).get("total_grid_input_energy")
+        ),
         category="es",
     ),
     MarstekSensorEntityDescription(
@@ -230,7 +245,9 @@ SENSOR_TYPES: tuple[MarstekSensorEntityDescription, ...] = (
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         device_class=SensorDeviceClass.ENERGY,
         state_class=SensorStateClass.TOTAL_INCREASING,
-        value_fn=lambda data: _wh_to_kwh(data.get("es", {}).get("total_grid_output_energy")),
+        value_fn=lambda data: _wh_to_kwh(
+            data.get("es", {}).get("total_grid_output_energy")
+        ),
         category="es",
     ),
     MarstekSensorEntityDescription(
@@ -277,6 +294,26 @@ SENSOR_TYPES: tuple[MarstekSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.POWER,
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=lambda data: data.get("em", {}).get("total_power"),
+        category="em",
+    ),
+    # input_energy / output_energy are not in the Marstek API PDF. Unit measured
+    # on a VenusE 3.0 FW 148: 0.1 Wh per count (500 counts ~ 49.5 Wh at ~1.4 kW).
+    MarstekSensorEntityDescription(
+        key="ct_energy_import",
+        name="CT energy import",
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        value_fn=lambda data: _deci_wh_to_kwh(data.get("em", {}).get("input_energy")),
+        category="em",
+    ),
+    MarstekSensorEntityDescription(
+        key="ct_energy_export",
+        name="CT energy export",
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        value_fn=lambda data: _deci_wh_to_kwh(data.get("em", {}).get("output_energy")),
         category="em",
     ),
     MarstekSensorEntityDescription(
@@ -440,7 +477,9 @@ AGGREGATE_SENSOR_TYPES: tuple[MarstekSensorEntityDescription, ...] = (
         name="Total rated capacity",
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         device_class=SensorDeviceClass.ENERGY_STORAGE,
-        value_fn=lambda data: _wh_to_kwh(data.get("aggregates", {}).get("total_rated_capacity")),
+        value_fn=lambda data: _wh_to_kwh(
+            data.get("aggregates", {}).get("total_rated_capacity")
+        ),
         category="aggregates",
     ),
     MarstekSensorEntityDescription(
@@ -449,7 +488,9 @@ AGGREGATE_SENSOR_TYPES: tuple[MarstekSensorEntityDescription, ...] = (
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         device_class=SensorDeviceClass.ENERGY_STORAGE,
         state_class=SensorStateClass.MEASUREMENT,
-        value_fn=lambda data: _wh_to_kwh(data.get("aggregates", {}).get("total_remaining_capacity")),
+        value_fn=lambda data: _wh_to_kwh(
+            data.get("aggregates", {}).get("total_remaining_capacity")
+        ),
         category="aggregates",
     ),
     MarstekSensorEntityDescription(
@@ -458,7 +499,9 @@ AGGREGATE_SENSOR_TYPES: tuple[MarstekSensorEntityDescription, ...] = (
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         device_class=SensorDeviceClass.ENERGY_STORAGE,
         state_class=SensorStateClass.MEASUREMENT,
-        value_fn=lambda data: _wh_to_kwh(data.get("aggregates", {}).get("total_available_capacity")),
+        value_fn=lambda data: _wh_to_kwh(
+            data.get("aggregates", {}).get("total_available_capacity")
+        ),
         category="aggregates",
     ),
     MarstekSensorEntityDescription(
@@ -491,7 +534,9 @@ AGGREGATE_SENSOR_TYPES: tuple[MarstekSensorEntityDescription, ...] = (
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         device_class=SensorDeviceClass.ENERGY,
         state_class=SensorStateClass.TOTAL_INCREASING,
-        value_fn=lambda data: _wh_to_kwh(data.get("aggregates", {}).get("total_pv_energy")),
+        value_fn=lambda data: _wh_to_kwh(
+            data.get("aggregates", {}).get("total_pv_energy")
+        ),
         category="aggregates",
     ),
     MarstekSensorEntityDescription(
@@ -509,7 +554,9 @@ AGGREGATE_SENSOR_TYPES: tuple[MarstekSensorEntityDescription, ...] = (
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         device_class=SensorDeviceClass.ENERGY,
         state_class=SensorStateClass.TOTAL_INCREASING,
-        value_fn=lambda data: _wh_to_kwh(data.get("aggregates", {}).get("total_grid_import")),
+        value_fn=lambda data: _wh_to_kwh(
+            data.get("aggregates", {}).get("total_grid_import")
+        ),
         category="aggregates",
     ),
     MarstekSensorEntityDescription(
@@ -518,7 +565,9 @@ AGGREGATE_SENSOR_TYPES: tuple[MarstekSensorEntityDescription, ...] = (
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         device_class=SensorDeviceClass.ENERGY,
         state_class=SensorStateClass.TOTAL_INCREASING,
-        value_fn=lambda data: _wh_to_kwh(data.get("aggregates", {}).get("total_grid_export")),
+        value_fn=lambda data: _wh_to_kwh(
+            data.get("aggregates", {}).get("total_grid_export")
+        ),
         category="aggregates",
     ),
     MarstekSensorEntityDescription(
@@ -527,7 +576,9 @@ AGGREGATE_SENSOR_TYPES: tuple[MarstekSensorEntityDescription, ...] = (
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         device_class=SensorDeviceClass.ENERGY,
         state_class=SensorStateClass.TOTAL_INCREASING,
-        value_fn=lambda data: _wh_to_kwh(data.get("aggregates", {}).get("total_load_energy")),
+        value_fn=lambda data: _wh_to_kwh(
+            data.get("aggregates", {}).get("total_load_energy")
+        ),
         category="aggregates",
     ),
     MarstekSensorEntityDescription(
@@ -557,7 +608,11 @@ async def async_setup_entry(
         # Multi-device mode - create sensors for each device + aggregate sensors
         for mac in coordinator.get_device_macs():
             device_coordinator = coordinator.device_coordinators[mac]
-            device_data = next(d for d in coordinator.devices if (d.get("ble_mac") or d.get("wifi_mac")) == mac)
+            device_data = next(
+                d
+                for d in coordinator.devices
+                if (d.get("ble_mac") or d.get("wifi_mac")) == mac
+            )
 
             # Add standard sensors for this device
             for description in SENSOR_TYPES:
@@ -712,7 +767,9 @@ class MarstekMultiDeviceSensor(CoordinatorEntity, SensorEntity):
 
         # Check if category data is fresh
         if self.entity_description.category:
-            if not self.device_coordinator.is_category_fresh(self.entity_description.category):
+            if not self.device_coordinator.is_category_fresh(
+                self.entity_description.category
+            ):
                 return None  # Stale data - return None instead of old value
 
         device_data = self.coordinator.get_device_data(self.device_mac)

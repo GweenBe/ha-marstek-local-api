@@ -17,21 +17,23 @@ import socket
 import sys
 import time
 from dataclasses import dataclass
-from typing import Any, Optional, TextIO
 from datetime import datetime
 from pathlib import Path
+from typing import TextIO
 
 # Configuration
 DEFAULT_PORT = 30000
 DISCOVERY_TIMEOUT = 9
 COMMAND_TIMEOUT = 15
 MAX_RETRIES = 3
-RATE_LIMIT_DELAY = 15.0  # Matches production integration; override with --delay for faster probing
+RATE_LIMIT_DELAY = (
+    15.0  # Matches production integration; override with --delay for faster probing
+)
 # Retry backoff uses the delay multiplier (1x, 3x, ...), so longer delays probe more gently.
 
 LOG_DIR = Path(__file__).resolve().parent / "logs"
 LOG_FILE = LOG_DIR / "discover_api.log"
-LOG_HANDLE: Optional[TextIO] = None
+LOG_HANDLE: TextIO | None = None
 LOG_AVAILABLE = False
 
 
@@ -89,20 +91,20 @@ def end_log_session() -> None:
 @dataclass
 class ApiResult:
     """Result of an API endpoint test."""
+
     method: str
     params: dict
     success: bool
-    error_code: Optional[int] = None
-    error_message: Optional[str] = None
-    result: Optional[dict] = None
-    response_time: Optional[float] = None
+    error_code: int | None = None
+    error_message: str | None = None
+    result: dict | None = None
+    response_time: float | None = None
 
 
 # Candidate endpoints to test
 ENDPOINT_CANDIDATES = [
     # Known working endpoint - sanity check
     ("ES.GetMode", {"id": 0}),  # Should succeed - validates tool is working
-
     # Most likely - ES component variants
     ("ES.GetConfig", {"id": 0}),
     ("ES.GetModeConfig", {"id": 0}),
@@ -116,35 +118,29 @@ ENDPOINT_CANDIDATES = [
     ("ES.GetAllModes", {"id": 0}),
     ("ES.ListSchedules", {"id": 0}),
     ("ES.QuerySchedule", {"id": 0}),
-
     # ES.GetMode with additional parameters
     ("ES.GetMode", {"id": 0, "detailed": True}),
     ("ES.GetMode", {"id": 0, "include_config": True}),
     ("ES.GetMode", {"id": 0, "include_schedules": True}),
     ("ES.GetMode", {"id": 0, "mode": "Manual"}),
-
     # ES.GetMode with schedule slot parameter
     ("ES.GetMode", {"id": 0, "time_num": 0}),
     ("ES.GetMode", {"id": 0, "time_num": 1}),
-
     # Manual component
     ("Manual.GetStatus", {"id": 0}),
     ("Manual.GetConfig", {"id": 0}),
     ("Manual.GetSchedules", {"id": 0}),
     ("Manual.GetSchedule", {"id": 0}),
     ("Manual.GetSchedule", {"id": 0, "time_num": 0}),
-
     # Schedule component
     ("Schedule.GetStatus", {"id": 0}),
     ("Schedule.GetConfig", {"id": 0}),
     ("Schedule.GetAll", {"id": 0}),
     ("Schedule.List", {"id": 0}),
-
     # Other mode configs
     ("ES.GetAutoCfg", {"id": 0}),
     ("ES.GetAICfg", {"id": 0}),
     ("ES.GetPassiveCfg", {"id": 0}),
-
     # Alternative component names
     ("Config.GetManual", {"id": 0}),
     ("Config.GetSchedules", {"id": 0}),
@@ -157,12 +153,18 @@ ENDPOINT_CANDIDATES = [
 class MarstekApiDiscovery:
     """Standalone UDP client for API endpoint discovery."""
 
-    def __init__(self, host: str, port: int = DEFAULT_PORT, verbose: bool = False, delay: float = RATE_LIMIT_DELAY):
+    def __init__(
+        self,
+        host: str,
+        port: int = DEFAULT_PORT,
+        verbose: bool = False,
+        delay: float = RATE_LIMIT_DELAY,
+    ):
         self.host = host
         self.port = port
         self.verbose = verbose
         self.delay = delay
-        self.sock: Optional[socket.socket] = None
+        self.sock: socket.socket | None = None
         self.request_id = 0
 
     def connect(self):
@@ -189,7 +191,9 @@ class MarstekApiDiscovery:
             self.sock.close()
             self.sock = None
 
-    def send_command(self, method: str, params: dict, retries: int = MAX_RETRIES) -> ApiResult:
+    def send_command(
+        self, method: str, params: dict, retries: int = MAX_RETRIES
+    ) -> ApiResult:
         """Send command with retry and backoff logic."""
         if not self.sock:
             raise RuntimeError("Socket is not connected. Call connect() first.")
@@ -207,13 +211,13 @@ class MarstekApiDiscovery:
         for attempt in range(1, retries + 1):
             try:
                 # Send request
-                message = json.dumps(request).encode('utf-8')
+                message = json.dumps(request).encode("utf-8")
                 self.sock.sendto(message, (self.host, self.port))
 
                 # Receive response
                 try:
                     data, _ = self.sock.recvfrom(65535)
-                    response = json.loads(data.decode('utf-8'))
+                    response = json.loads(data.decode("utf-8"))
                     response_time = time.time() - start_time
 
                     # Check for error
@@ -237,7 +241,7 @@ class MarstekApiDiscovery:
                         response_time=response_time,
                     )
 
-                except socket.timeout:
+                except TimeoutError:
                     last_error = f"Timeout (attempt {attempt}/{retries})"
                     if self.verbose:
                         log(f"  ⏱️  {last_error}")
@@ -247,7 +251,9 @@ class MarstekApiDiscovery:
                         multiplier = 1 if attempt == 1 else 3
                         backoff = self.delay * multiplier
                         if self.verbose:
-                            log(f"  🔁 Retry in {backoff:.1f}s (multiplier x{multiplier})")
+                            log(
+                                f"  🔁 Retry in {backoff:.1f}s (multiplier x{multiplier})"
+                            )
                         time.sleep(backoff)
 
             except Exception as e:
@@ -298,29 +304,29 @@ def get_broadcast_addresses() -> list[str]:
 
     try:
         # Parse ifconfig to find network broadcast addresses
-        result = subprocess.run(['ifconfig'], capture_output=True, text=True, timeout=2)
+        result = subprocess.run(["ifconfig"], capture_output=True, text=True, timeout=2)
 
-        for line in result.stdout.split('\n'):
-            if '\tinet ' in line and 'broadcast' in line:
+        for line in result.stdout.split("\n"):
+            if "\tinet " in line and "broadcast" in line:
                 parts = line.strip().split()
-                if 'broadcast' in parts:
-                    idx = parts.index('broadcast')
+                if "broadcast" in parts:
+                    idx = parts.index("broadcast")
                     if idx + 1 < len(parts):
                         broadcast = parts[idx + 1]
                         # Skip loopback
-                        if not broadcast.startswith('127.'):
+                        if not broadcast.startswith("127."):
                             broadcast_addrs.append(broadcast)
     except Exception:
         pass
 
     # Always include global broadcast as fallback
-    if '255.255.255.255' not in broadcast_addrs:
-        broadcast_addrs.append('255.255.255.255')
+    if "255.255.255.255" not in broadcast_addrs:
+        broadcast_addrs.append("255.255.255.255")
 
     return broadcast_addrs
 
 
-def discover_device() -> Optional[str]:
+def discover_device(port: int = DEFAULT_PORT) -> str | None:
     """Discover Marstek device on network."""
     log("🔍 Discovering Marstek devices...")
 
@@ -335,18 +341,16 @@ def discover_device() -> Optional[str]:
 
     try:
         # Bind to Marstek discovery port so the device can respond to the expected port
-        sock.bind(("", DEFAULT_PORT))
+        sock.bind(("", port))
     except OSError as err:
-        log(f"⚠️  Could not bind to UDP port {DEFAULT_PORT}: {err}")
+        log(f"⚠️  Could not bind to UDP port {port}: {err}")
         log("   Discovery responses might not be received.")
 
     sock.settimeout(2.0)  # 2-second timeout for receiving
 
-    discovery_message = json.dumps({
-        "id": 0,
-        "method": "Marstek.GetDevice",
-        "params": {"ble_mac": "0"}
-    }).encode('utf-8')
+    discovery_message = json.dumps(
+        {"id": 0, "method": "Marstek.GetDevice", "params": {"ble_mac": "0"}}
+    ).encode("utf-8")
 
     try:
         start = time.time()
@@ -359,13 +363,13 @@ def discover_device() -> Optional[str]:
             # Send broadcast every 2 seconds to all broadcast addresses
             if current_time - last_broadcast >= 2.0:
                 for broadcast_addr in broadcast_addrs:
-                    sock.sendto(discovery_message, (broadcast_addr, DEFAULT_PORT))
+                    sock.sendto(discovery_message, (broadcast_addr, port))
                 last_broadcast = current_time
 
             # Try to receive responses
             try:
                 data, addr = sock.recvfrom(65535)
-                response = json.loads(data.decode('utf-8'))
+                response = json.loads(data.decode("utf-8"))
 
                 if "result" in response and "device" in response["result"]:
                     device = response["result"]
@@ -374,7 +378,7 @@ def discover_device() -> Optional[str]:
                     sock.close()
                     return ip
 
-            except socket.timeout:
+            except TimeoutError:
                 # Normal - no response yet, continue broadcasting
                 continue
             except Exception:
@@ -384,7 +388,7 @@ def discover_device() -> Optional[str]:
         sock.settimeout(2.0)
         try:
             data, addr = sock.recvfrom(65535)
-            response = json.loads(data.decode('utf-8'))
+            response = json.loads(data.decode("utf-8"))
 
             if "result" in response and "device" in response["result"]:
                 device = response["result"]
@@ -414,11 +418,11 @@ def test_all_endpoints(client: MarstekApiDiscovery):
     log()
 
     results = {
-        "found": [],           # Working endpoints
-        "exists": [],          # Exists but wrong params
-        "not_found": [],       # Method not found
-        "timeout": [],         # Timeouts
-        "other_error": [],     # Other errors
+        "found": [],  # Working endpoints
+        "exists": [],  # Exists but wrong params
+        "not_found": [],  # Method not found
+        "timeout": [],  # Timeouts
+        "other_error": [],  # Other errors
     }
 
     total = len(ENDPOINT_CANDIDATES)
@@ -438,7 +442,10 @@ def test_all_endpoints(client: MarstekApiDiscovery):
         if client.verbose:
             log(f"[{idx}/{total}] Testing {label}...", flush=True)
         else:
-            log(f"[{idx}/{total}] Testing {label} (max wait ~{max_wait_with_backoff:.0f}s incl. backoff)", flush=True)
+            log(
+                f"[{idx}/{total}] Testing {label} (max wait ~{max_wait_with_backoff:.0f}s incl. backoff)",
+                flush=True,
+            )
 
         result = client.test_endpoint(method, params)
 
@@ -488,7 +495,9 @@ def print_summary(results: dict):
         log()
 
     if results["exists"]:
-        log(f"⚠️  ENDPOINTS THAT EXIST BUT NEED DIFFERENT PARAMS ({len(results['exists'])}):")
+        log(
+            f"⚠️  ENDPOINTS THAT EXIST BUT NEED DIFFERENT PARAMS ({len(results['exists'])}):"
+        )
         for r in results["exists"]:
             params_str = json.dumps(r.params)
             log(f"   • {r.method} (tried with {params_str})")
@@ -521,12 +530,21 @@ def main():
         help="Target device IP (default: auto-discover)",
     )
     parser.add_argument(
-        "-v", "--verbose",
+        "-p",
+        "--port",
+        type=int,
+        default=DEFAULT_PORT,
+        help=f"Device UDP port (default: {DEFAULT_PORT})",
+    )
+    parser.add_argument(
+        "-v",
+        "--verbose",
         action="store_true",
         help="Show all endpoint tests including failures",
     )
     parser.add_argument(
-        "-d", "--delay",
+        "-d",
+        "--delay",
         type=float,
         default=RATE_LIMIT_DELAY,
         help=f"Delay between requests in seconds (default: {RATE_LIMIT_DELAY})",
@@ -539,7 +557,7 @@ def main():
     # Get target IP
     target_ip = args.ip
     if not target_ip:
-        target_ip = discover_device()
+        target_ip = discover_device(args.port)
         if not target_ip:
             log("❌ No devices found! Please specify IP address.")
             if LOG_AVAILABLE:
@@ -556,7 +574,9 @@ def main():
     log(f"[Session] Rate limit: {args.delay}s")
 
     # Create client
-    client: Optional[MarstekApiDiscovery] = MarstekApiDiscovery(target_ip, verbose=args.verbose, delay=args.delay)
+    client: MarstekApiDiscovery | None = MarstekApiDiscovery(
+        target_ip, port=args.port, verbose=args.verbose, delay=args.delay
+    )
 
     try:
         client.connect()

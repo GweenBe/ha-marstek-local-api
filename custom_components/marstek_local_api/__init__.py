@@ -1,4 +1,5 @@
 """The Marstek Local API integration."""
+
 from __future__ import annotations
 
 import logging
@@ -32,7 +33,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Check if this is a multi-device or single-device entry
     if "devices" in entry.data:
         # Multi-device mode
-        _LOGGER.info("Setting up multi-device entry with %d devices", len(entry.data["devices"]))
+        _LOGGER.info(
+            "Setting up multi-device entry with %d devices", len(entry.data["devices"])
+        )
 
         # Create multi-device coordinator
         coordinator = MarstekMultiDeviceCoordinator(

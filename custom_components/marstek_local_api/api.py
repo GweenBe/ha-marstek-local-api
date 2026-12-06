@@ -1,4 +1,5 @@
 """Marstek Local API UDP client."""
+
 from __future__ import annotations
 
 import asyncio
@@ -46,7 +47,13 @@ _clients_by_port = {}  # Map port -> list of clients
 class MarstekUDPClient:
     """UDP client for Marstek Local API communication."""
 
-    def __init__(self, hass, host: str | None = None, port: int = DEFAULT_PORT, remote_port: int | None = None) -> None:
+    def __init__(
+        self,
+        hass,
+        host: str | None = None,
+        port: int = DEFAULT_PORT,
+        remote_port: int | None = None,
+    ) -> None:
         """Initialize the UDP client.
 
         Args:
@@ -78,7 +85,9 @@ class MarstekUDPClient:
 
         _LOGGER.info(
             "Connecting UDP socket: local_port=%s, remote_host=%s, remote_port=%s",
-            self.port, self.host or "broadcast", self.remote_port
+            self.port,
+            self.host or "broadcast",
+            self.remote_port,
         )
 
         try:
@@ -87,6 +96,7 @@ class MarstekUDPClient:
             if self.port not in _shared_transports:
                 # Create shared UDP endpoint for this port
                 import sys
+
                 endpoint_kwargs = {
                     "local_addr": ("0.0.0.0", self.port),
                     "allow_broadcast": True,
@@ -102,10 +112,7 @@ class MarstekUDPClient:
                 _shared_protocols[self.port] = protocol
                 _transport_refcounts[self.port] = 0
 
-                _LOGGER.info(
-                    "Created shared UDP socket on port %s",
-                    self.port
-                )
+                _LOGGER.info("Created shared UDP socket on port %s", self.port)
 
             # Use the shared transport/protocol
             self.transport = _shared_transports[self.port]
@@ -119,16 +126,20 @@ class MarstekUDPClient:
                 _clients_by_port[self.port].append(self)
 
             self._connected = True
-            sock = self.transport.get_extra_info('socket')
+            sock = self.transport.get_extra_info("socket")
             _LOGGER.info(
                 "UDP socket connected: local_port=%s, socket=%s, refcount=%d, clients=%d",
-                self.port, sock.getsockname() if sock else "unknown",
-                _transport_refcounts[self.port], len(_clients_by_port[self.port])
+                self.port,
+                sock.getsockname() if sock else "unknown",
+                _transport_refcounts[self.port],
+                len(_clients_by_port[self.port]),
             )
         except Exception as err:
             _LOGGER.error(
                 "Failed to connect UDP socket on port %s: %s",
-                self.port, err, exc_info=True
+                self.port,
+                err,
+                exc_info=True,
             )
             raise
 
@@ -164,7 +175,8 @@ class MarstekUDPClient:
             else:
                 _LOGGER.debug(
                     "UDP socket disconnected, %d clients still connected on port %s",
-                    _transport_refcounts[self.port], self.port
+                    _transport_refcounts[self.port],
+                    self.port,
                 )
 
         self.transport = None
@@ -191,7 +203,10 @@ class MarstekUDPClient:
             message = json.loads(data.decode())
             _LOGGER.debug(
                 "Received UDP message from %s:%s (size=%d bytes): %s",
-                addr[0], addr[1], len(data), message
+                addr[0],
+                addr[1],
+                len(data),
+                message,
             )
 
             # Call all registered handlers from THIS client
@@ -206,10 +221,17 @@ class MarstekUDPClient:
                 except Exception as err:
                     _LOGGER.error("Error in message handler: %s", err, exc_info=True)
 
-            _LOGGER.debug("Called %d handler(s) for message from %s", handlers_called, addr[0])
+            _LOGGER.debug(
+                "Called %d handler(s) for message from %s", handlers_called, addr[0]
+            )
 
         except json.JSONDecodeError as err:
-            _LOGGER.error("Failed to decode JSON message from %s: %s (data: %s)", addr, err, data[:200])
+            _LOGGER.error(
+                "Failed to decode JSON message from %s: %s (data: %s)",
+                addr,
+                err,
+                data[:200],
+            )
 
     async def send_command(
         self,
@@ -226,7 +248,9 @@ class MarstekUDPClient:
             params = {"id": 0}
 
         effective_timeout = timeout if timeout is not None else COMMAND_TIMEOUT
-        attempt_limit = max_attempts if max_attempts is not None else COMMAND_MAX_ATTEMPTS
+        attempt_limit = (
+            max_attempts if max_attempts is not None else COMMAND_MAX_ATTEMPTS
+        )
 
         # Generate unique integer message ID (required for Venus E firmware V139+)
         self._msg_id_counter = (self._msg_id_counter + 1) % 1000000  # Wrap at 1 million
@@ -240,7 +264,11 @@ class MarstekUDPClient:
 
         _LOGGER.debug(
             "Sending command: method=%s, id=%s, host=%s, port=%s, transport=%s",
-            method, msg_id, self.host, self.remote_port, self.transport is not None
+            method,
+            msg_id,
+            self.host,
+            self.remote_port,
+            self.transport is not None,
         )
 
         # Shared response tracking for all attempts
@@ -255,7 +283,11 @@ class MarstekUDPClient:
             """Handle command response."""
             if message.get("id") == msg_id:
                 if self.host and addr[0] != self.host:
-                    _LOGGER.debug("Ignoring response from wrong host: %s (expected %s)", addr[0], self.host)
+                    _LOGGER.debug(
+                        "Ignoring response from wrong host: %s (expected %s)",
+                        addr[0],
+                        self.host,
+                    )
                     return  # Wrong device
                 _LOGGER.debug("Matched response for %s from %s", method, addr)
                 response_data.clear()
@@ -264,7 +296,10 @@ class MarstekUDPClient:
             else:
                 # Track stray messages so we know if queues are backing up
                 self._stale_message_counter += 1
-                if self._stale_message_counter <= 5 or self._stale_message_counter % 25 == 0:
+                if (
+                    self._stale_message_counter <= 5
+                    or self._stale_message_counter % 25 == 0
+                ):
                     _LOGGER.debug(
                         "Ignoring stale message while waiting for %s: got id=%s from %s (total stales=%d)",
                         method,
@@ -297,12 +332,14 @@ class MarstekUDPClient:
                     await asyncio.sleep(0)
                     await self._send_to_host(payload_str)
 
-                    await asyncio.wait_for(response_event.wait(), timeout=effective_timeout)
+                    await asyncio.wait_for(
+                        response_event.wait(), timeout=effective_timeout
+                    )
 
                     if "error" in response_data:
                         error = response_data["error"]
-                        error_code = error.get('code')
-                        error_msg = error.get('message')
+                        error_code = error.get("code")
+                        error_msg = error.get("message")
                         # Record the error with its code for diagnostics
                         self._record_command_result(
                             method,
@@ -313,9 +350,7 @@ class MarstekUDPClient:
                             error=error_msg,
                             error_code=error_code,
                         )
-                        raise MarstekAPIError(
-                            f"API error {error_code}: {error_msg}"
-                        )
+                        raise MarstekAPIError(f"API error {error_code}: {error_msg}")
 
                     latency = loop.time() - attempt_started
                     self._stale_message_counter = 0
@@ -337,7 +372,7 @@ class MarstekUDPClient:
                     )
                     return response_data.get("result")
 
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     self._record_command_result(
                         method,
                         success=False,
@@ -409,10 +444,7 @@ class MarstekUDPClient:
 
         if self.host:
             # Send to specific host on remote port
-            self.transport.sendto(
-                message.encode(),
-                (self.host, self.remote_port)
-            )
+            self.transport.sendto(message.encode(), (self.host, self.remote_port))
         else:
             # Broadcast
             await self.broadcast(message)
@@ -477,11 +509,15 @@ class MarstekUDPClient:
         stats["last_updated"] = time.time()
         if success:
             stats["last_success_at"] = stats["last_updated"]
-            stats["last_success_payload"] = deepcopy(response) if response is not None else None
+            stats["last_success_payload"] = (
+                deepcopy(response) if response is not None else None
+            )
 
         # Track "Method not found" errors to detect unsupported commands
         if error_code == ERROR_METHOD_NOT_FOUND:
-            stats["unsupported_error_count"] = stats.get("unsupported_error_count", 0) + 1
+            stats["unsupported_error_count"] = (
+                stats.get("unsupported_error_count", 0) + 1
+            )
             # Mark as unsupported after 2+ method-not-found errors
             if stats["unsupported_error_count"] >= 2:
                 stats["supported"] = False
@@ -528,10 +564,7 @@ class MarstekUDPClient:
         # Get broadcast address
         broadcast_addr = self._get_broadcast_address()
 
-        self.transport.sendto(
-            message.encode(),
-            (broadcast_addr, self.remote_port)
-        )
+        self.transport.sendto(message.encode(), (broadcast_addr, self.remote_port))
         _LOGGER.debug("Broadcast message: %s", message)
 
     def _get_broadcast_addresses(self) -> list[str]:
@@ -547,49 +580,57 @@ class MarstekUDPClient:
 
         try:
             # Parse ifconfig to get all network interfaces and their IPs
-            result = subprocess.run(['ifconfig'], capture_output=True, text=True, timeout=2)
+            result = subprocess.run(
+                ["ifconfig"], capture_output=True, text=True, timeout=2
+            )
             current_ip = None
 
-            for line in result.stdout.split('\n'):
+            for line in result.stdout.split("\n"):
                 # Parse inet lines
-                if '\tinet ' in line:
+                if "\tinet " in line:
                     parts = line.strip().split()
-                    if len(parts) >= 2 and parts[0] == 'inet':
+                    if len(parts) >= 2 and parts[0] == "inet":
                         ip = parts[1]
 
                         # Skip loopback
-                        if ip.startswith('127.'):
+                        if ip.startswith("127."):
                             continue
 
                         # Parse netmask if present
                         netmask = None
-                        if 'netmask' in parts:
-                            idx = parts.index('netmask')
+                        if "netmask" in parts:
+                            idx = parts.index("netmask")
                             if idx + 1 < len(parts):
                                 mask_hex = parts[idx + 1]
                                 # Skip point-to-point /32 (VPN) interfaces
-                                if mask_hex == '0xffffffff':
+                                if mask_hex == "0xffffffff":
                                     continue
 
                                 # Convert hex netmask to dotted decimal
                                 try:
                                     mask_int = int(mask_hex, 16)
-                                    netmask = socket.inet_ntoa(struct.pack('>I', mask_int))
+                                    netmask = socket.inet_ntoa(
+                                        struct.pack(">I", mask_int)
+                                    )
                                 except (ValueError, OSError):
                                     pass
 
                         # Check for explicit broadcast address
-                        if 'broadcast' in parts:
-                            idx = parts.index('broadcast')
+                        if "broadcast" in parts:
+                            idx = parts.index("broadcast")
                             if idx + 1 < len(parts):
                                 broadcast_addrs.add(parts[idx + 1])
                         elif netmask:
                             # Calculate broadcast address
                             try:
-                                ip_int = struct.unpack('>I', socket.inet_aton(ip))[0]
-                                mask_int = struct.unpack('>I', socket.inet_aton(netmask))[0]
-                                broadcast_int = ip_int | (~mask_int & 0xffffffff)
-                                broadcast = socket.inet_ntoa(struct.pack('>I', broadcast_int))
+                                ip_int = struct.unpack(">I", socket.inet_aton(ip))[0]
+                                mask_int = struct.unpack(
+                                    ">I", socket.inet_aton(netmask)
+                                )[0]
+                                broadcast_int = ip_int | (~mask_int & 0xFFFFFFFF)
+                                broadcast = socket.inet_ntoa(
+                                    struct.pack(">I", broadcast_int)
+                                )
                                 broadcast_addrs.add(broadcast)
                             except (ValueError, OSError):
                                 pass
@@ -597,7 +638,9 @@ class MarstekUDPClient:
                             # Assume /24 network
                             parts_ip = ip.split(".")
                             if len(parts_ip) == 4:
-                                broadcast_addrs.add(f"{parts_ip[0]}.{parts_ip[1]}.{parts_ip[2]}.255")
+                                broadcast_addrs.add(
+                                    f"{parts_ip[0]}.{parts_ip[1]}.{parts_ip[2]}.255"
+                                )
 
         except (subprocess.TimeoutExpired, FileNotFoundError, Exception) as err:
             _LOGGER.debug("Could not parse ifconfig: %s, using fallback", err)
@@ -622,8 +665,12 @@ class MarstekUDPClient:
             """Handle discovery responses."""
             msg_id = message.get("id")
             has_result = "result" in message
-            _LOGGER.debug("Discovery handler called: id=%s, expected=0, match=%s, has_result=%s",
-                         msg_id, msg_id == 0, has_result)
+            _LOGGER.debug(
+                "Discovery handler called: id=%s, expected=0, match=%s, has_result=%s",
+                msg_id,
+                msg_id == 0,
+                has_result,
+            )
 
             if msg_id == 0 and has_result:
                 result = message["result"]
@@ -670,19 +717,16 @@ class MarstekUDPClient:
 
             # Broadcast discovery message repeatedly on all networks
             end_time = asyncio.get_event_loop().time() + timeout
-            message = json.dumps({
-                "id": 0,
-                "method": METHOD_GET_DEVICE,
-                "params": {"ble_mac": "0"}
-            })
+            message = json.dumps(
+                {"id": 0, "method": METHOD_GET_DEVICE, "params": {"ble_mac": "0"}}
+            )
 
             while asyncio.get_event_loop().time() < end_time:
                 # Broadcast to all networks
                 for broadcast_addr in broadcast_addrs:
                     if self.transport:
                         self.transport.sendto(
-                            message.encode(),
-                            (broadcast_addr, self.remote_port)
+                            message.encode(), (broadcast_addr, self.remote_port)
                         )
                 await asyncio.sleep(DISCOVERY_BROADCAST_INTERVAL)
 
@@ -805,8 +849,7 @@ class MarstekUDPClient:
     async def set_es_mode(self, config: dict) -> bool:
         """Set energy system operating mode."""
         result = await self.send_command(
-            METHOD_ES_SET_MODE,
-            {"id": 0, "config": config}
+            METHOD_ES_SET_MODE, {"id": 0, "config": config}
         )
 
         if result and result.get("set_result"):
@@ -847,7 +890,9 @@ class MarstekProtocol(asyncio.DatagramProtocol):
             for client in _clients_by_port[self.port]:
                 asyncio.create_task(client._handle_message(data, addr))
         else:
-            _LOGGER.warning("Received message but no clients registered for port %s", self.port)
+            _LOGGER.warning(
+                "Received message but no clients registered for port %s", self.port
+            )
 
     def error_received(self, exc: Exception) -> None:
         """Handle protocol errors."""

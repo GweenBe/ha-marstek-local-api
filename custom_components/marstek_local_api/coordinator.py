@@ -1,11 +1,12 @@
 """Data update coordinator for Marstek Local API."""
+
 from __future__ import annotations
 
 import asyncio
-from datetime import timedelta
 import logging
 import random
 import time
+from datetime import timedelta
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -19,11 +20,10 @@ from .const import (
     COMMAND_TIMEOUT,
     DEFAULT_SCAN_INTERVAL,
     DEVICE_MODEL_VENUS_D,
-    UPDATE_INTERVAL_FAST,
-    UPDATE_INTERVAL_MEDIUM,
-    UPDATE_INTERVAL_SLOW,
     METHOD_BATTERY_STATUS,
     METHOD_ES_STATUS,
+    UPDATE_INTERVAL_MEDIUM,
+    UPDATE_INTERVAL_SLOW,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -112,35 +112,30 @@ class MarstekMultiDeviceCoordinator(DataUpdateCoordinator):
 
         # Power aggregates
         total_power = sum(
-            d.get("es", {}).get("bat_power", 0) or 0
-            for d in all_device_data
+            d.get("es", {}).get("bat_power", 0) or 0 for d in all_device_data
         )
         aggregates["total_battery_power"] = total_power
         aggregates["total_power_in"] = sum(
-            max(0, d.get("es", {}).get("bat_power", 0) or 0)
-            for d in all_device_data
+            max(0, d.get("es", {}).get("bat_power", 0) or 0) for d in all_device_data
         )
         aggregates["total_power_out"] = sum(
-            max(0, -(d.get("es", {}).get("bat_power", 0) or 0))
-            for d in all_device_data
+            max(0, -(d.get("es", {}).get("bat_power", 0) or 0)) for d in all_device_data
         )
 
         # Capacity aggregates
         aggregates["total_rated_capacity"] = sum(
-            d.get("battery", {}).get("rated_capacity", 0) or 0
-            for d in all_device_data
+            d.get("battery", {}).get("rated_capacity", 0) or 0 for d in all_device_data
         )
         aggregates["total_remaining_capacity"] = sum(
-            d.get("battery", {}).get("bat_capacity", 0) or 0
-            for d in all_device_data
+            d.get("battery", {}).get("bat_capacity", 0) or 0 for d in all_device_data
         )
 
         # Calculate weighted average SOC
         total_capacity = aggregates["total_rated_capacity"]
         if total_capacity > 0:
             weighted_soc = sum(
-                (d.get("battery", {}).get("soc", 0) or 0) *
-                (d.get("battery", {}).get("rated_capacity", 0) or 0)
+                (d.get("battery", {}).get("soc", 0) or 0)
+                * (d.get("battery", {}).get("rated_capacity", 0) or 0)
                 for d in all_device_data
             )
             aggregates["average_soc"] = weighted_soc / total_capacity
@@ -157,8 +152,7 @@ class MarstekMultiDeviceCoordinator(DataUpdateCoordinator):
 
         # Combined state
         power_values = [
-            d.get("es", {}).get("bat_power", 0) or 0
-            for d in all_device_data
+            d.get("es", {}).get("bat_power", 0) or 0 for d in all_device_data
         ]
         charging_flags = [p > 0 for p in power_values]
         discharging_flags = [p < 0 for p in power_values]
@@ -184,8 +178,7 @@ class MarstekMultiDeviceCoordinator(DataUpdateCoordinator):
 
         # Energy aggregates
         aggregates["total_pv_energy"] = sum(
-            d.get("es", {}).get("total_pv_energy", 0) or 0
-            for d in all_device_data
+            d.get("es", {}).get("total_pv_energy", 0) or 0 for d in all_device_data
         )
         aggregates["total_grid_import"] = sum(
             d.get("es", {}).get("total_grid_input_energy", 0) or 0
@@ -196,26 +189,23 @@ class MarstekMultiDeviceCoordinator(DataUpdateCoordinator):
             for d in all_device_data
         )
         aggregates["total_load_energy"] = sum(
-            d.get("es", {}).get("total_load_energy", 0) or 0
-            for d in all_device_data
+            d.get("es", {}).get("total_load_energy", 0) or 0 for d in all_device_data
         )
         aggregates["total_solar_power"] = sum(
-            d.get("es", {}).get("pv_power", 0) or 0
-            for d in all_device_data
+            d.get("es", {}).get("pv_power", 0) or 0 for d in all_device_data
         )
         aggregates["total_grid_power"] = sum(
-            d.get("es", {}).get("ongrid_power", 0) or 0
-            for d in all_device_data
+            d.get("es", {}).get("ongrid_power", 0) or 0 for d in all_device_data
         )
         aggregates["total_offgrid_power"] = sum(
-            d.get("es", {}).get("offgrid_power", 0) or 0
-            for d in all_device_data
+            d.get("es", {}).get("offgrid_power", 0) or 0 for d in all_device_data
         )
 
         return aggregates
 
     async def _async_update_data(self) -> dict[str, Any]:
         """Update data from all devices."""
+
         # Update all device coordinators in parallel
         # We call _async_update_data() and manually set the data attribute
         # since we're managing the coordinators directly
@@ -272,7 +262,9 @@ class MarstekDataUpdateCoordinator(DataUpdateCoordinator):
         self.poll_jitter = random.uniform(0.2, jitter_cap)
         self._last_update_start: float | None = None
         self._config_entry = config_entry
-        self._device_mac = device_mac  # Used for multi-device mode to identify which device to update
+        self._device_mac = (
+            device_mac  # Used for multi-device mode to identify which device to update
+        )
 
         # Staleness tracking - track last successful update per category
         self.category_last_updated: dict[str, float] = {}
@@ -303,7 +295,9 @@ class MarstekDataUpdateCoordinator(DataUpdateCoordinator):
         new_firmware = device_info.get("ver")
         new_model = device_info.get("device")
 
-        firmware_changed = new_firmware is not None and new_firmware != self.firmware_version
+        firmware_changed = (
+            new_firmware is not None and new_firmware != self.firmware_version
+        )
         model_changed = new_model is not None and new_model != self.device_model
 
         if firmware_changed or model_changed:
@@ -356,8 +350,7 @@ class MarstekDataUpdateCoordinator(DataUpdateCoordinator):
                         new_data["device"] = new_model
 
                 self.hass.config_entries.async_update_entry(
-                    self._config_entry,
-                    data=new_data
+                    self._config_entry, data=new_data
                 )
                 _LOGGER.info(
                     "Updated config entry with new firmware=%s, model=%s (device_mac=%s)",
@@ -398,7 +391,9 @@ class MarstekDataUpdateCoordinator(DataUpdateCoordinator):
 
         return elapsed < max_age
 
-    def _build_command_diagnostics(self, prefix: str, stats: dict[str, Any] | None) -> dict[str, Any]:
+    def _build_command_diagnostics(
+        self, prefix: str, stats: dict[str, Any] | None
+    ) -> dict[str, Any]:
         """Transform command stats into diagnostic fields."""
         if not stats:
             return {}
@@ -414,7 +409,9 @@ class MarstekDataUpdateCoordinator(DataUpdateCoordinator):
         diag: dict[str, Any] = {
             f"{prefix}_last_latency": stats.get("last_latency"),
             f"{prefix}_last_attempt": stats.get("last_attempt"),
-            f"{prefix}_last_success": None if last_success is None else int(bool(last_success)),
+            f"{prefix}_last_success": None
+            if last_success is None
+            else int(bool(last_success)),
             f"{prefix}_timeout_total": total_timeouts,
             f"{prefix}_success_total": total_success,
             f"{prefix}_request_total": total_attempts,
@@ -434,7 +431,11 @@ class MarstekDataUpdateCoordinator(DataUpdateCoordinator):
 
             # Check if this is truly the first update (never been run before)
             is_first_update = self.data is None
-            _LOGGER.debug("Update starting - is_first_update=%s, self.data=%s", is_first_update, "None" if self.data is None else f"dict with {len(self.data)} keys")
+            _LOGGER.debug(
+                "Update starting - is_first_update=%s, self.data=%s",
+                is_first_update,
+                "None" if self.data is None else f"dict with {len(self.data)} keys",
+            )
 
             # Start with previous data to preserve values on partial failures
             data = dict(self.data) if self.data else {}
@@ -461,7 +462,9 @@ class MarstekDataUpdateCoordinator(DataUpdateCoordinator):
                         self._update_device_version(device_info)
                         had_success = True
                 except Exception as err:
-                    _LOGGER.warning("Failed to get device info on first update: %s", err)
+                    _LOGGER.warning(
+                        "Failed to get device info on first update: %s", err
+                    )
 
             # High priority - every update (~60s)
             # ES.GetStatus and Bat.GetStatus for real-time power/energy data
@@ -479,12 +482,18 @@ class MarstekDataUpdateCoordinator(DataUpdateCoordinator):
                         es_status["bat_power"], "bat_power"
                     )
                 if "total_grid_input_energy" in es_status:
-                    es_status["total_grid_input_energy"] = self.compatibility.scale_value(
-                        es_status["total_grid_input_energy"], "total_grid_input_energy"
+                    es_status["total_grid_input_energy"] = (
+                        self.compatibility.scale_value(
+                            es_status["total_grid_input_energy"],
+                            "total_grid_input_energy",
+                        )
                     )
                 if "total_grid_output_energy" in es_status:
-                    es_status["total_grid_output_energy"] = self.compatibility.scale_value(
-                        es_status["total_grid_output_energy"], "total_grid_output_energy"
+                    es_status["total_grid_output_energy"] = (
+                        self.compatibility.scale_value(
+                            es_status["total_grid_output_energy"],
+                            "total_grid_output_energy",
+                        )
                     )
                 if "total_load_energy" in es_status:
                     es_status["total_load_energy"] = self.compatibility.scale_value(
@@ -526,7 +535,10 @@ class MarstekDataUpdateCoordinator(DataUpdateCoordinator):
 
             # Medium priority - every 5th update (~300s)
             # EM, PV, Mode - slower-changing data
-            run_medium = self.update_count == 1 or self.update_count % UPDATE_INTERVAL_MEDIUM == 0
+            run_medium = (
+                self.update_count == 1
+                or self.update_count % UPDATE_INTERVAL_MEDIUM == 0
+            )
             if is_first_update and not had_success:
                 run_medium = False
             if run_medium:
@@ -613,7 +625,10 @@ class MarstekDataUpdateCoordinator(DataUpdateCoordinator):
             # (We compare with the preserved old data to see if anything changed)
             if had_success:
                 self.last_message_timestamp = time.time()
-                _LOGGER.debug("Updated data - at least one API call succeeded (keys: %s)", list(data.keys()))
+                _LOGGER.debug(
+                    "Updated data - at least one API call succeeded (keys: %s)",
+                    list(data.keys()),
+                )
             else:
                 _LOGGER.debug(
                     "No fresh data this update - all API calls may have timed out, keeping previous values (keys: %s)",
@@ -651,5 +666,9 @@ class MarstekDataUpdateCoordinator(DataUpdateCoordinator):
             if is_first_update:
                 raise UpdateFailed(f"Unexpected error: {err}") from err
             # Otherwise log and return preserved data
-            _LOGGER.error("Unexpected error during update, keeping old values: %s", err, exc_info=True)
+            _LOGGER.error(
+                "Unexpected error during update, keeping old values: %s",
+                err,
+                exc_info=True,
+            )
             return self.data if self.data else {}

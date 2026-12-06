@@ -300,12 +300,23 @@ In the repository you'll find `test/test_tool.py`, a CLI that reuses the integra
 
 ```bash
 cd test
-python3 test_tool.py discover                       # discover and print diagnostics
-python3 test_tool.py discover --ip 192.168.7.101    # target a specific IP
-python3 test_tool.py set-test-schedules             # apply test schedules
-python3 test_tool.py clear-schedules                # clear manual schedules
+python3 test_tool.py discover                                     # discover and print diagnostics
+python3 test_tool.py discover --ip 192.168.7.101 --port 33000     # target a specific IP and UDP port
+python3 test_tool.py set-test-schedules                           # apply test schedules
+python3 test_tool.py clear-schedules                              # clear manual schedules
 python3 test_tool.py set-passive --power -2000 --duration 3600
 python3 test_tool.py set-mode auto --ip 192.168.7.101
 ```
 
-The default `discover` command runs the full diagnostic suite. Additional subcommands allow you to verify manual scheduling, passive mode, and operating mode changes without installing Home Assistant.
+The default `discover` command runs the full diagnostic suite. Additional subcommands allow you to verify manual scheduling, passive mode, and operating mode changes without installing Home Assistant. You can also probe undocumented endpoints with `python3 test/discover_api.py --port 33000` and run the compatibility matrix unit tests with `pytest test/test_compatibility.py`.
+
+---
+
+## Changelog
+
+### v1.3.0
+
+- **CT energy sensors:** added `ct_energy_import` and `ct_energy_export` (`EM.GetStatus`, 5x polling tier; `0.1 Wh` scaling measured on VenusE 3.0 FW 148).
+- **Firmware compatibility scaling (HW v3):** fixed `bat_temp` and `bat_capacity` scaling for FW 139–147 and restored real-unit scaling (`1.0`) for FW 148+.
+- **Testing & CLI tools:** added compatibility matrix unit tests (`test/test_compatibility.py`) and `--port` option to `test/test_tool.py` and `test/discover_api.py`.
+- **CI & code quality:** added Hassfest validation workflow, fixed the manifest path in `.github/workflows/release.yml`, and applied `ruff` formatting and lint fixes.

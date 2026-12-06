@@ -8,7 +8,7 @@ Home Assistant custom integration (HACS) `marstek_local_api`. Talks to Marstek V
 
 ## Commands
 
-No pytest suite, no linter config, no build step.
+Unit tests (compatibility matrix only): `pytest test/test_compatibility.py`. No linter config, no build step.
 
 - Manual device test (needs real batteries on LAN): `python test/test_tool.py` (discover, call every API method, apply/clear schedules, set modes). See `test/README.md`.
 - API discovery helper: `python test/discover_api.py`.

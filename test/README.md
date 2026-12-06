@@ -6,10 +6,22 @@ This test suite validates the integration components in isolation without requir
 
 ## Test Scripts
 
+### `test_compatibility.py`
+
+Unit tests for `CompatibilityMatrix`, hardware version parsing, and firmware-specific value scaling (`HW2`, `HW3` FW 139–147, `HW3` FW 148+). Runs without Home Assistant or real devices:
+
+```bash
+pytest test/test_compatibility.py
+```
+
+### `discover_api.py`
+
+Standalone script to discover and probe API endpoints on a device (supports `--port`, `--delay`, `--verbose`).
+
 ### `test_tool.py`
 
 Standalone test tool that:
-- Discovers Marstek devices on the local network
+- Discovers Marstek devices on the local network (supports custom `--port`)
 - Tests all API methods (device info, WiFi, BLE, battery, energy system, etc.)
 - Provides commands to apply/clear manual schedules, set passive mode, and switch operating modes
 - Applies firmware-specific value scaling
@@ -183,7 +195,6 @@ python3 test/test_tool.py discover
 ## Future Tests
 
 Planned additions:
-- Unit tests for value scaling logic
 - Mock device responses for CI/CD
 - Performance tests for concurrent device polling
 - Integration tests with Home Assistant test framework

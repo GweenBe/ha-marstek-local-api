@@ -107,7 +107,7 @@ class CompatibilityMatrix:
         },
         # Battery capacity (Wh)
         "bat_capacity": {
-            (HW_VERSION_2, 0): 100.0,  # FW 0-153: raw value in centi-Wh (÷100)
+            (HW_VERSION_2, 0): 0.1,  # FW 0-153: raw value in deca-Wh (÷0.1 = ×10)
             (HW_VERSION_2, 154): 1.0,  # FW 154+: raw value in Wh
             (HW_VERSION_3, 0): 1.0,  # FW 0-138: raw value in Wh
             (HW_VERSION_3, 139): 0.1,  # FW 139-147: raw value in Wh/10 (÷0.1 = ×10)

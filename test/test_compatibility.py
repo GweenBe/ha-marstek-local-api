@@ -67,7 +67,7 @@ def test_unknown_field_returns_raw():
 # hand from the documented units, not read back from the matrix.
 SCALING_CASES = [
     # HW2: FW below 154 uses the older divisors
-    ("VenusE", 153, "bat_capacity", 5120, 51.2),  # /100
+    ("VenusE", 153, "bat_capacity", 56.0, 560.0),  # /0.1 (deca-Wh; verified on device)
     ("VenusE", 153, "bat_power", 1000, 100.0),  # /10
     ("VenusE", 153, "total_grid_input_energy", 1000, 10000.0),  # /0.1
     ("VenusE", 153, "bat_temp", 25, 25.0),  # /1

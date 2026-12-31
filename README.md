@@ -314,6 +314,11 @@ The default `discover` command runs the full diagnostic suite. Additional subcom
 
 ## Changelog
 
+### v1.3.1
+
+- **Options flow:** fixed the crash on Home Assistant 2025.12+ and kept the polling interval after renaming, adding or removing a battery.
+- **Firmware compatibility scaling (HW v2):** FW below 154 reports `bat_capacity` in deca-Wh.
+
 ### v1.3.0
 
 - **CT energy sensors:** added `ct_energy_import` and `ct_energy_export` (`EM.GetStatus`, 5x polling tier; `0.1 Wh` scaling measured on VenusE 3.0 FW 148).

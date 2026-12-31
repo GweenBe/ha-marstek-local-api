@@ -10,7 +10,8 @@ Home Assistant custom integration (HACS) `marstek_local_api`. Talks to Marstek V
 
 Unit tests (compatibility matrix only): `pytest test/test_compatibility.py`. No linter config, no build step.
 
-- Manual device test (needs real batteries on LAN): `python test/test_tool.py` (discover, call every API method, apply/clear schedules, set modes). See `test/README.md`.
+- Manual device test (needs real batteries on LAN): `python test/test_tool.py discover --ip <ip>`. `set-test-schedules`, `clear-schedules` and `set-mode` change the real battery configuration. See `test/README.md`.
+- Test on the live Home Assistant: `/deploy-khadas` (local skill, not committed; restarts HA, run only when asked).
 - API discovery helper: `python test/discover_api.py`.
 - Release wizard: `python tools/release.py` (inspects latest tag, bumps version, tags). See `tools/README.md`.
 - CI (`.github/workflows/validate.yml`): HACS validation + hassfest. `release.yml` checks the manifest on release. Fix `manifest.json` / `hacs.json` carefully: both validators run on every push.
@@ -34,6 +35,10 @@ Data flow: `api.py` (UDP client) â†’ `coordinator.py` (polling + aggregation) â†
 
 ## Gotchas
 
+- Battery API port is not always the default 30000: read it from the config entry.
+- Timeouts happen even when the device answers ping. One failed request does not mean the battery is down; retry.
+- The default branch is `master`, not `main`.
+- `docs/DESIGN.md` scaling table may be stale: `compatibility.py` is the source of truth.
 - Firmware is immature; many "bugs" come from device responses. Missing fields in a payload are tolerated by design (sensors show unknown).
 - Hardware version is parsed from the model string (`parse_hardware_version` in `compatibility.py`).
 - README entity table documents polling multipliers and default intervals: update it when changing sensors or tiers.

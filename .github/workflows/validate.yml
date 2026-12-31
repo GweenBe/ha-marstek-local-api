@@ -15,5 +15,7 @@ jobs:
         uses: hacs/action@main
         with:
           category: integration
+          # Fork: upstream (jaapp) publishes no license, we cannot add one.
+          ignore: license
       - name: Hassfest validation
         uses: home-assistant/actions/hassfest@master
